@@ -53,36 +53,38 @@ export function Hero() {
         <form
           onSubmit={onSearchSubmit}
           dir="rtl"
-          className="mt-6 flex max-w-xl items-center gap-2 rounded-full bg-white p-1.5 pr-4 shadow-float"
+          className="mt-6 flex max-w-xl flex-col gap-1 rounded-3xl bg-white p-1.5 shadow-float sm:flex-row sm:items-center sm:gap-2 sm:rounded-full sm:pr-4"
         >
           <select
             value={settlementId}
             onChange={(e) => setSettlementId(e.target.value)}
-            className="shrink-0 bg-transparent py-2 text-sm font-semibold text-ink focus:outline-none"
+            className="w-full min-w-0 shrink-0 bg-transparent px-3 py-2 text-sm font-semibold text-ink focus:outline-none sm:w-auto sm:px-0"
           >
             <option value="">כל האזור</option>
             {settlements.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
-          <span className="h-5 w-px shrink-0 bg-border" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="מה תרצו למצוא היום?"
-            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-ink placeholder:text-muted focus:outline-none"
-          />
-          <button
-            type="submit"
-            aria-label="חיפוש"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform hover:scale-105"
-            style={{ background: "linear-gradient(135deg, #2C3E2D, #1B2A1C)" }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-          </button>
+          <span className="mx-1 h-px w-full shrink-0 bg-border sm:mx-0 sm:h-5 sm:w-px" />
+          <div className="flex items-center gap-2">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="מה תרצו למצוא היום?"
+              className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none sm:px-0"
+            />
+            <button
+              type="submit"
+              aria-label="חיפוש"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform hover:scale-105"
+              style={{ background: "linear-gradient(135deg, #2C3E2D, #1B2A1C)" }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+            </button>
+          </div>
         </form>
 
         <div className="mt-4 flex items-center gap-2 text-sm font-medium text-white/75">
