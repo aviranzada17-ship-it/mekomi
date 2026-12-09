@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useRaffles } from "../context/RafflesContext";
@@ -26,6 +26,13 @@ export function Dashboard() {
 
   const [selectedId, setSelectedId] = useState(myBusinesses[0]?.id ?? demoPool[0]?.id ?? "");
   const business = businesses.find((b) => b.id === selectedId);
+
+  useEffect(() => {
+    if (!selectedId || !businesses.some((b) => b.id === selectedId)) {
+      setSelectedId(myBusinesses[0]?.id ?? demoPool[0]?.id ?? "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myBusinesses, demoPool]);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");

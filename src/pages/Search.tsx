@@ -122,7 +122,7 @@ export function Search() {
           <select
             value={settlementId}
             onChange={(e) => setSettlementId(e.target.value)}
-            className="rounded-full border border-border bg-bg px-3 py-1.5 text-sm"
+            className="w-full rounded-full border border-border bg-bg px-3 py-1.5 text-sm sm:w-auto"
           >
             <option value="">כל היישובים</option>
             {settlements.map((s) => (
@@ -133,7 +133,7 @@ export function Search() {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
-            className="rounded-full border border-border bg-bg px-3 py-1.5 text-sm"
+            className="w-full rounded-full border border-border bg-bg px-3 py-1.5 text-sm sm:w-auto"
           >
             <option value="relevance">מיון: רלוונטיות</option>
             <option value="rating">מיון: דירוג</option>
@@ -141,18 +141,20 @@ export function Search() {
             <option value="likes">מיון: הכי אהובים ❤️</option>
           </select>
 
-          <label className="flex items-center gap-1.5 font-semibold text-ink">
-            <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />
-            פתוח עכשיו
-          </label>
-          <label className="flex items-center gap-1.5 font-semibold text-ink">
-            <input
-              type="checkbox"
-              checked={featuredOnly}
-              onChange={(e) => setFeaturedOnly(e.target.checked)}
-            />
-            מומלצים בלבד
-          </label>
+          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            <label className="flex items-center gap-1.5 font-semibold text-ink">
+              <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />
+              פתוח עכשיו
+            </label>
+            <label className="flex items-center gap-1.5 font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={featuredOnly}
+                onChange={(e) => setFeaturedOnly(e.target.checked)}
+              />
+              מומלצים בלבד
+            </label>
+          </div>
         </div>
       </div>
 

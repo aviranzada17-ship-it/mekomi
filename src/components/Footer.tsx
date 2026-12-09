@@ -6,9 +6,6 @@ export function Footer() {
       <div className="mx-auto max-w-5xl px-4">
         <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:justify-between sm:text-right">
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold/20 text-sm">
-              🌿
-            </span>
             <span className="font-display font-bold text-ink">
               מקומי<span className="text-coral">.</span>
             </span>

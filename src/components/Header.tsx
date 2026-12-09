@@ -9,14 +9,11 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border/70 bg-bg/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
         <Link to="/" className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold/20 text-lg">
-            🌿
-          </span>
           <span className="flex flex-col leading-tight">
             <span className="font-display text-lg font-bold text-ink">
               מקומי<span className="text-coral">.</span>
             </span>
-            <span className="text-[11px] font-medium text-muted">גוש שילה ובנימין</span>
+            <span className="text-[11px] font-medium text-muted">שומרון ובנימין</span>
           </span>
         </Link>
 
