@@ -1,0 +1,386 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useBusinesses } from "../context/BusinessesContext";
+import { useRaffles } from "../context/RafflesContext";
+import { useStories } from "../context/StoriesContext";
+import { respond, proactiveTips, type ChatMessage } from "../lib/aiAssistant";
+import { Button } from "../components/ui/Button";
+import { Badge } from "../components/ui/Badge";
+
+function pseudoWeeklyViews(seed: number) {
+  const base = Math.max(10, Math.round(seed / 20));
+  return Array.from({ length: 7 }).map((_, i) => {
+    const wiggle = Math.sin(seed + i * 1.7) * 0.3 + 1;
+    return Math.max(4, Math.round((base / 7) * wiggle * (1 + i * 0.05)));
+  });
+}
+
+const STORY_EMOJIS = ["🍞", "☕", "🔥", "🎉", "✨", "🛍️", "📦", "⏰"];
+
+export function Dashboard() {
+  const { businesses, myBusinessIds, updateBusiness } = useBusinesses();
+  const { addRaffle } = useRaffles();
+  const { storyForBusiness, addStory } = useStories();
+  const myBusinesses = businesses.filter((b) => myBusinessIds.includes(b.id) && b.template !== "listing");
+  const demoPool = businesses.filter((b) => b.template !== "listing");
+
+  const [selectedId, setSelectedId] = useState(myBusinesses[0]?.id ?? demoPool[0]?.id ?? "");
+  const business = businesses.find((b) => b.id === selectedId);
+
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [thinking, setThinking] = useState(false);
+
+  const [premiumConfirming, setPremiumConfirming] = useState(false);
+  const [raffleForm, setRaffleForm] = useState({ prize: "", minPoints: "5", days: "30" });
+  const [rafflePaying, setRafflePaying] = useState(false);
+  const [raffleLaunched, setRaffleLaunched] = useState(false);
+  const [storyEmoji, setStoryEmoji] = useState(STORY_EMOJIS[0]);
+  const [storyText, setStoryText] = useState("");
+  const [storyPosted, setStoryPosted] = useState(false);
+  const [loyaltyGoal, setLoyaltyGoal] = useState("5");
+  const [loyaltyReward, setLoyaltyReward] = useState("");
+  const [loyaltySaved, setLoyaltySaved] = useState(false);
+
+  const weekly = useMemo(
+    () => (business ? pseudoWeeklyViews(business.viewCount || 100) : []),
+    [business]
+  );
+
+  if (!business) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-20 text-center">
+        <h1 className="font-display text-xl font-bold text-ink">אין לכם עדיין עסק מפורסם</h1>
+        <p className="mt-2 text-sm text-muted">פרסמו עסק כדי לראות כאן את הדשבורד האישי שלכם.</p>
+        <Link to="/new-business"><Button className="mt-4">פרסום עסק חדש</Button></Link>
+      </div>
+    );
+  }
+
+  const isOwned = myBusinessIds.includes(business.id);
+  const isPremium = !!business.isPremium;
+  const premiumUntilLabel = business.premiumUntil
+    ? new Date(business.premiumUntil).toLocaleDateString("he-IL", { day: "numeric", month: "long" })
+    : null;
+  const activeStory = storyForBusiness(business.id);
+
+  const send = () => {
+    if (!input.trim()) return;
+    const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", text: input.trim() };
+    setMessages((prev) => [...prev, userMsg]);
+    setInput("");
+    setThinking(true);
+    setTimeout(() => {
+      const reply = respond(business, userMsg.text);
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", text: reply }]);
+      setThinking(false);
+    }, 900);
+  };
+
+  const confirmPremium = () => {
+    const until = new Date();
+    until.setDate(until.getDate() + 30);
+    updateBusiness(business.id, { isPremium: true, premiumUntil: until.toISOString() });
+    setPremiumConfirming(false);
+  };
+
+  const cancelPremium = () => updateBusiness(business.id, { isPremium: false, premiumUntil: undefined });
+
+  const confirmRaffleLaunch = () => {
+    const deadline = new Date();
+    deadline.setDate(deadline.getDate() + (Number(raffleForm.days) || 30));
+    addRaffle({
+      title: "הגרלה שבועית",
+      prize: raffleForm.prize || "הטבה מפנקת",
+      sponsorName: business.name,
+      sponsorBusinessId: business.id,
+      minPoints: Number(raffleForm.minPoints) || 5,
+      deadline: deadline.toISOString(),
+      emoji: "🎁",
+    });
+    setRafflePaying(false);
+    setRaffleLaunched(true);
+    setRaffleForm({ prize: "", minPoints: "5", days: "30" });
+  };
+
+  const postStory = () => {
+    if (!storyText.trim()) return;
+    addStory(business.id, storyEmoji, storyText.trim());
+    setStoryText("");
+    setStoryPosted(true);
+    setTimeout(() => setStoryPosted(false), 3000);
+  };
+
+  const saveLoyalty = () => {
+    if (!loyaltyReward.trim()) return;
+    updateBusiness(business.id, { loyaltyGoal: Number(loyaltyGoal) || 5, loyaltyReward: loyaltyReward.trim() });
+    setLoyaltySaved(true);
+    setTimeout(() => setLoyaltySaved(false), 3000);
+  };
+
+  const disableLoyalty = () => updateBusiness(business.id, { loyaltyGoal: undefined, loyaltyReward: undefined });
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 pb-24">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-ink">ניהול העסק שלי</h1>
+          <p className="text-sm text-muted">נהלו את העסק שלכם וקבלו טיפים לשיווק מה-AI</p>
+        </div>
+        <select
+          value={selectedId}
+          onChange={(e) => setSelectedId(e.target.value)}
+          className="input max-w-[220px]"
+        >
+          {demoPool.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name} {myBusinessIds.includes(b.id) ? "(שלי)" : "(דמו)"}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {!isOwned && (
+        <div className="mb-4 rounded-xl bg-gold/15 px-4 py-2 text-xs font-semibold text-ink">
+          💡 מצב תצוגה לדוגמה - בחרתם עסק קיים כדי להתנסות בדשבורד. העסקים שתפרסמו בעצמכם יתווספו כאן אוטומטית.
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="צפיות" value={business.viewCount.toLocaleString("he-IL")} icon="👁" />
+        <StatCard label="דירוג" value={business.rating ? business.rating.toFixed(1) : "—"} icon="★" />
+        <StatCard label="פניות מלקוחות" value={String(business.leadCount ?? 0)} icon="📞" />
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="rounded-2xl bg-surface p-4 shadow-soft lg:col-span-2">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-bold text-ink">צפיות בשבוע האחרון</h2>
+            <Badge tone={isPremium ? "coral" : "muted"}>{isPremium ? "פרימיום פעיל" : "פרסום בסיסי"}</Badge>
+          </div>
+          <div className="flex h-32 gap-2">
+            {weekly.map((v, i) => (
+              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <div
+                  className="w-full min-h-[6px] rounded-t-md"
+                  style={{ height: `${Math.min(100, v * 3)}%`, background: "linear-gradient(180deg,#D5B983,#C46D51)" }}
+                />
+                <span className="text-[10px] text-muted">{["א", "ב", "ג", "ד", "ה", "ו", "ש"][i]}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted">
+            💡 כל פנייה (שיחה/וואטסאפ) שמגיעה מ"דרוש לי שירות עכשיו" נספרת כאן - ככה נראה הערך לפני שגובים על זה עמלה.
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-surface p-4 shadow-soft">
+          <h2 className="mb-2 font-bold text-ink">שדרוג פרימיום ⭐</h2>
+          {isPremium ? (
+            <>
+              <p className="mb-3 text-xs text-muted">
+                אתם מומלצים! תג "מומלץ" + מיקום מוביל בחיפוש ובקרוסלת הבית{premiumUntilLabel ? ` - בתוקף עד ${premiumUntilLabel}` : ""}.
+              </p>
+              <Button variant="secondary" fullWidth onClick={cancelPremium}>ביטול פרימיום</Button>
+            </>
+          ) : premiumConfirming ? (
+            <>
+              <p className="mb-3 text-xs text-muted">
+                ₪49 לחודש - תג "מומלץ", מיקום מוביל בחיפוש והופעה בקרוסלת העסקים המומלצים בעמוד הבית.
+              </p>
+              <Button variant="success" fullWidth onClick={confirmPremium}>אישור תשלום (דמו)</Button>
+              <button onClick={() => setPremiumConfirming(false)} className="mt-2 w-full text-center text-xs text-muted">
+                ביטול
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="mb-3 text-xs text-muted">
+                ₪49 לחודש - מיקום מובלט + הופעה בקרוסלת העסקים המומלצים בעמוד הבית.
+              </p>
+              <Button fullWidth onClick={() => setPremiumConfirming(true)}>שדרגו לפרימיום</Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="rounded-2xl bg-surface p-4 shadow-soft">
+          <h2 className="mb-1 font-bold text-ink">🎁 מימון הגרלה לעסק שלכם</h2>
+          <p className="mb-3 text-xs text-muted">
+            ₪99 לחודש - ההגרלה שלכם תופיע ב"אזור ההגרלות" בעמוד הבית ותושבים ייכנסו לאפליקציה כדי להשתתף.
+          </p>
+
+          {raffleLaunched ? (
+            <div className="rounded-xl bg-success/10 p-3 text-center text-sm font-bold text-success">
+              ✅ ההגרלה שלכם חיה עכשיו באפליקציה!
+            </div>
+          ) : rafflePaying ? (
+            <div className="space-y-2">
+              <p className="text-xs text-muted">
+                "{raffleForm.prize || "הטבה מפנקת"}" · מינימום {raffleForm.minPoints} נקודות · {raffleForm.days} ימים
+              </p>
+              <Button variant="success" fullWidth onClick={confirmRaffleLaunch}>אישור תשלום (דמו) - ₪99</Button>
+              <button onClick={() => setRafflePaying(false)} className="w-full text-center text-xs text-muted">ביטול</button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <input
+                value={raffleForm.prize}
+                onChange={(e) => setRaffleForm((f) => ({ ...f, prize: e.target.value }))}
+                placeholder='הפרס (לדוגמה: "ארוחה זוגית")'
+                className="input"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  value={raffleForm.minPoints}
+                  onChange={(e) => setRaffleForm((f) => ({ ...f, minPoints: e.target.value }))}
+                  placeholder="נקודות מינימום"
+                  className="input"
+                />
+                <input
+                  type="number"
+                  value={raffleForm.days}
+                  onChange={(e) => setRaffleForm((f) => ({ ...f, days: e.target.value }))}
+                  placeholder="משך בימים"
+                  className="input"
+                />
+              </div>
+              <Button fullWidth disabled={!raffleForm.prize.trim()} onClick={() => setRafflePaying(true)}>
+                יצירת הגרלה
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl bg-surface p-4 shadow-soft">
+          <h2 className="mb-1 font-bold text-ink">✨ סטורי יומי</h2>
+          <p className="mb-3 text-xs text-muted">
+            עדכון קצר שמופיע בראש עמוד הבית ונעלם אוטומטית אחרי 24 שעות - מעולה למבצע של היום.
+          </p>
+          {activeStory && (
+            <div className="mb-2 rounded-xl bg-bg px-3 py-2 text-xs text-ink">
+              הסטורי הפעיל שלכם: {activeStory.emoji} {activeStory.text}
+            </div>
+          )}
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {STORY_EMOJIS.map((e) => (
+              <button
+                key={e}
+                onClick={() => setStoryEmoji(e)}
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-base ${
+                  storyEmoji === e ? "bg-coral/20 ring-2 ring-coral" : "bg-bg"
+                }`}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <input
+              value={storyText}
+              onChange={(e) => setStoryText(e.target.value)}
+              placeholder='לדוגמה: "היום טרי: לחם מחמצת"'
+              maxLength={60}
+              className="input min-w-0 flex-1"
+            />
+            <Button size="sm" disabled={!storyText.trim()} onClick={postStory}>פרסום</Button>
+          </div>
+          {storyPosted && <p className="mt-2 text-xs font-semibold text-success">✅ הסטורי פורסם ל-24 שעות</p>}
+        </div>
+
+        <div className="rounded-2xl bg-surface p-4 shadow-soft">
+          <h2 className="mb-1 font-bold text-ink">🎟️ כרטיס נאמנות</h2>
+          {business.loyaltyGoal && business.loyaltyReward ? (
+            <div>
+              <p className="mb-2 text-sm text-muted">
+                פעיל: {business.loyaltyGoal} חותמות ל"{business.loyaltyReward}"
+              </p>
+              <Button size="sm" variant="ghost" onClick={disableLoyalty}>בטל כרטיס נאמנות</Button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-xs text-muted">כל הזמנה/תור מוסיף חותמת אוטומטית ללקוח - מעולה לעידוד חזרה.</p>
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-muted">
+                  חותמות
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={loyaltyGoal}
+                    onChange={(e) => setLoyaltyGoal(e.target.value)}
+                    className="input mt-1 w-20"
+                  />
+                </label>
+                <input
+                  value={loyaltyReward}
+                  onChange={(e) => setLoyaltyReward(e.target.value)}
+                  placeholder="ההטבה, לדוגמה: קפה חינם"
+                  className="input min-w-0 flex-1"
+                />
+              </div>
+              <Button size="sm" fullWidth disabled={!loyaltyReward.trim()} onClick={saveLoyalty}>
+                הפעלת כרטיס נאמנות
+              </Button>
+            </div>
+          )}
+          {loyaltySaved && <p className="mt-2 text-xs font-semibold text-success">✅ כרטיס הנאמנות נשמר ופעיל</p>}
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-2xl bg-surface p-4 shadow-soft">
+        <h2 className="mb-1 font-bold text-ink">💡 טיפים מהסוכן AI</h2>
+        <ul className="mb-3 space-y-1 text-sm text-muted">
+          {proactiveTips(business).map((t, i) => (
+            <li key={i}>• {t}</li>
+          ))}
+        </ul>
+
+        <div className="rounded-xl bg-bg p-3">
+          <div className="mb-2 flex items-center gap-2 text-sm font-bold text-ink">
+            🤖 עוזר ה-AI של מקומי <span className="text-xs font-normal text-muted">(דמו)</span>
+          </div>
+          <div className="max-h-56 space-y-2 overflow-y-auto pb-2">
+            {messages.length === 0 && (
+              <p className="text-xs text-muted">שאלו אותי איך להגדיל חשיפה, אילו תמונות להעלות, או איך לנסח תיאור טוב יותר.</p>
+            )}
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${
+                  m.role === "user" ? "mr-auto bg-plum text-white" : "ml-auto bg-surface text-ink"
+                }`}
+              >
+                {m.text}
+              </div>
+            ))}
+            {thinking && <div className="ml-auto max-w-[70%] rounded-xl bg-surface px-3 py-2 text-sm text-muted">כותב תשובה...</div>}
+          </div>
+          <div className="mt-2 flex gap-2">
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && send()}
+              placeholder="לדוגמה: איך אני מגדיל חשיפה?"
+              className="input min-w-0 flex-1"
+            />
+            <Button size="sm" onClick={send}>שלח</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ label, value, icon }: { label: string; value: string; icon: string }) {
+  return (
+    <div className="rounded-2xl bg-surface p-4 shadow-soft">
+      <div className="text-xs text-muted">{label}</div>
+      <div className="mt-1 flex items-center gap-1 text-2xl font-bold text-ink">
+        <span className="text-gold">{icon}</span> {value}
+      </div>
+    </div>
+  );
+}

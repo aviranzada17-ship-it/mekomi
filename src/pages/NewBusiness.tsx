@@ -1,0 +1,438 @@
+import { useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { categories } from "../data/categories";
+import { settlements, settlementById } from "../data/settlements";
+import { standardHours } from "../data/businesses";
+import { useBusinesses } from "../context/BusinessesContext";
+import { generateAiDraft, newBusinessId } from "../lib/aiAgent";
+import type { Business, MenuItem, ServiceItem, Product } from "../types";
+import { Button } from "../components/ui/Button";
+import { BusinessCard } from "../components/BusinessCard";
+import { LocationPicker } from "../components/LocationPicker";
+
+export function NewBusiness() {
+  const navigate = useNavigate();
+  const { addBusiness } = useBusinesses();
+  const [params] = useSearchParams();
+
+  const [name, setName] = useState("");
+  const [categoryId, setCategoryId] = useState(
+    categories.find((c) => c.id === params.get("category"))?.id ?? categories[0].id
+  );
+  const [settlementId, setSettlementId] = useState(settlements[0].id);
+  const [rawDescription, setRawDescription] = useState("");
+  const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [address, setAddress] = useState("");
+  const firstSettlement = settlementById(settlements[0].id)!;
+  const [lat, setLat] = useState(firstSettlement.lat);
+  const [lng, setLng] = useState(firstSettlement.lng);
+  const [wantsGrowthContact, setWantsGrowthContact] = useState(false);
+
+  const [seeking, setSeeking] = useState(params.get("seeking") === "true");
+  const [listingPrice, setListingPrice] = useState("");
+  const [rooms, setRooms] = useState("");
+  const [sizeSqm, setSizeSqm] = useState("");
+  const [floor, setFloor] = useState("");
+  const [employmentType, setEmploymentType] = useState("משרה מלאה");
+
+  const handleSettlementChange = (id: string) => {
+    setSettlementId(id);
+    const s = settlementById(id);
+    if (s) {
+      setLat(s.lat);
+      setLng(s.lng);
+    }
+  };
+
+  const [generating, setGenerating] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [description, setDescription] = useState("");
+  const [menu, setMenu] = useState<MenuItem[]>([]);
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [published, setPublished] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [listingPaying, setListingPaying] = useState(false);
+
+  const category = categories.find((c) => c.id === categoryId)!;
+  const isListing = category.template === "listing";
+  const isJobListing = category.listingKind === "job";
+  const canGenerate = name.trim().length > 1 && (isListing || rawDescription.trim().length > 5);
+
+  const listingDetails = useMemo(() => {
+    if (!isListing) return undefined;
+    const details: Business["listingDetails"] = {};
+    if (listingPrice.trim()) details.price = Number(listingPrice);
+    if (isJobListing) {
+      details.employmentType = employmentType;
+      details.seeking = seeking;
+    } else {
+      if (rooms.trim()) details.rooms = Number(rooms);
+      if (sizeSqm.trim()) details.sizeSqm = Number(sizeSqm);
+      if (floor.trim()) details.floor = Number(floor);
+    }
+    return details;
+  }, [isListing, isJobListing, listingPrice, employmentType, seeking, rooms, sizeSqm, floor]);
+
+  const previewBusiness: Business = useMemo(
+    () => ({
+      id: "preview",
+      name: name || "שם העסק שלכם",
+      categoryId,
+      template: category.template,
+      settlementId,
+      shortDescription: rawDescription || "כאן תופיע תקציר קצר של העסק",
+      description: description || "כאן תופיע התקציר המלא שה-AI יבנה עבורכם",
+      phone: phone || "050-0000000",
+      whatsapp: whatsapp || "972500000000",
+      address: address || settlements.find((s) => s.id === settlementId)?.name || "",
+      lat,
+      lng,
+      rating: 0,
+      reviewCount: 0,
+      viewCount: 0,
+      likeCount: 0,
+      isFeatured: false,
+      isPremium: false,
+      wantsGrowthContact,
+      coverColor: category.image,
+      openingHours: standardHours,
+      menu,
+      services,
+      products,
+      reviews: [],
+      gallery: ["coral", "gold"],
+      createdAt: new Date().toISOString(),
+      listingKind: category.listingKind,
+      listingDetails,
+    }),
+    [
+      name,
+      categoryId,
+      settlementId,
+      rawDescription,
+      description,
+      phone,
+      whatsapp,
+      address,
+      lat,
+      lng,
+      wantsGrowthContact,
+      menu,
+      services,
+      products,
+      category,
+      listingDetails,
+    ]
+  );
+
+  const handleGenerate = () => {
+    setGenerating(true);
+    setTimeout(() => {
+      const draft = generateAiDraft({ name, categoryId, settlementId, shortDescription: rawDescription });
+      setDescription(draft.description);
+      setMenu(draft.menu ?? []);
+      setServices(draft.services ?? []);
+      setProducts(draft.products ?? []);
+      setGenerating(false);
+      setDraftReady(true);
+    }, 1100);
+  };
+
+  const updateOfferName = (kind: "menu" | "services" | "products", index: number, patch: Record<string, unknown>) => {
+    if (kind === "menu") setMenu((prev) => prev.map((it, i) => (i === index ? { ...it, ...patch } : it)));
+    if (kind === "services") setServices((prev) => prev.map((it, i) => (i === index ? { ...it, ...patch } : it)));
+    if (kind === "products") setProducts((prev) => prev.map((it, i) => (i === index ? { ...it, ...patch } : it)));
+  };
+
+  const handlePublish = async () => {
+    if (publishing) return;
+    setPublishing(true);
+    try {
+      const id = newBusinessId(name);
+      let finalListingDetails = previewBusiness.listingDetails;
+      if (isListing && finalListingDetails) {
+        const until = new Date();
+        until.setDate(until.getDate() + 30);
+        finalListingDetails = { ...finalListingDetails, publishedUntil: until.toISOString() };
+      }
+      const finalBusiness: Business = { ...previewBusiness, id, listingDetails: finalListingDetails };
+      await addBusiness(finalBusiness);
+      setPublished(id);
+    } catch (e) {
+      console.error(e); // eslint-disable-line no-console
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  if (published) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-20 text-center">
+        <div className="text-5xl">🎉</div>
+        <h1 className="font-display text-2xl font-bold text-ink">
+          {isListing ? "המודעה פורסמה בהצלחה!" : "העסק פורסם בהצלחה!"}
+        </h1>
+        <p className="text-sm text-muted">
+          {isListing
+            ? "המודעה חיה עכשיו באפליקציה ותופיע בקטגוריה הרלוונטית."
+            : "הדף שלכם חי עכשיו באפליקציה. אפשר לערוך אותו בכל שלב מניהול העסק שלכם."}
+        </p>
+        <div className="flex gap-3">
+          <Button onClick={() => navigate(`/business/${published}`)}>צפייה בדף העסק</Button>
+          <Button variant="secondary" onClick={() => navigate("/dashboard")}>לניהול העסק</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 pb-24">
+      <h1 className="font-display text-2xl font-bold text-ink">
+        {isListing ? "פרסמו מודעה חדשה" : "פרסמו את העסק שלכם"}
+      </h1>
+      <p className="mt-1 text-sm text-muted">
+        {isListing
+          ? "כמה פרטים קצרים, וה-AI ינסח לכם מודעה מלאה שתוכלו לערוך ולפרסם מיד. (דמו - ללא חיבור למודל שפה חי)"
+          : "כמה פרטים קצרים, וה-AI יבנה לכם טיוטת דף עסק מלאה שתוכלו לערוך ולפרסם מיד. (דמו - ללא חיבור למודל שפה חי)"}
+      </p>
+
+      <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+          <Field label={isJobListing ? (seeking ? "התפקיד שאתם מחפשים" : "שם המשרה") : isListing ? "כותרת המודעה" : "שם העסק"}>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={isJobListing ? (seeking ? 'לדוגמה: "מחפש/ת עבודה כחשמלאי/ת"' : 'לדוגמה: "דרוש/ה חשמלאי/ת"') : isListing ? 'לדוגמה: "דירת 4 חדרים להשכרה בשילה"' : 'לדוגמה: "פיצה הגבעה"'}
+              className="input"
+            />
+          </Field>
+
+          <Field label="קטגוריה">
+            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="input">
+              <optgroup label="עסקים">
+                {categories.filter((c) => c.template !== "listing").map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </optgroup>
+              <optgroup label="מודעות">
+                {categories.filter((c) => c.template === "listing").map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </optgroup>
+            </select>
+          </Field>
+
+          {isJobListing && (
+            <Field label="סוג המודעה">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSeeking(false)}
+                  className={`input flex-1 text-sm font-semibold ${!seeking ? "ring-2 ring-coral" : ""}`}
+                >
+                  מציעים משרה
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSeeking(true)}
+                  className={`input flex-1 text-sm font-semibold ${seeking ? "ring-2 ring-coral" : ""}`}
+                >
+                  מחפש/ת עבודה
+                </button>
+              </div>
+            </Field>
+          )}
+
+          <Field label="יישוב">
+            <select value={settlementId} onChange={(e) => handleSettlementChange(e.target.value)} className="input">
+              {settlements.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label={isListing ? "פרטים נוספים" : "תיאור קצר (2-3 משפטים)"}>
+            <textarea
+              value={rawDescription}
+              onChange={(e) => setRawDescription(e.target.value)}
+              rows={3}
+              placeholder={isJobListing ? (seeking ? "ספרו על הניסיון שלכם ומה אתם מחפשים..." : "ספרו על המשרה, הדרישות ושעות העבודה...") : isListing ? "ספרו על הנכס - חדרים, מצב, מיקום..." : "ספרו בקצרה מה העסק עושה, מה מייחד אותו ולמי הוא מתאים..."}
+              className="input resize-none"
+            />
+          </Field>
+
+          {isListing && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={isJobListing ? "שכר (אופציונלי)" : "מחיר (₪)"}>
+                <input
+                  type="number"
+                  value={listingPrice}
+                  onChange={(e) => setListingPrice(e.target.value)}
+                  placeholder={isJobListing ? "6000" : "4500"}
+                  className="input"
+                />
+              </Field>
+              {isJobListing ? (
+                <Field label="היקף משרה">
+                  <select value={employmentType} onChange={(e) => setEmploymentType(e.target.value)} className="input">
+                    <option value="משרה מלאה">משרה מלאה</option>
+                    <option value="משרה חלקית">משרה חלקית</option>
+                    <option value="פרילנס">פרילנס</option>
+                  </select>
+                </Field>
+              ) : (
+                <Field label="חדרים">
+                  <input type="number" value={rooms} onChange={(e) => setRooms(e.target.value)} placeholder="4" className="input" />
+                </Field>
+              )}
+              {!isJobListing && (
+                <>
+                  <Field label="מ״ר">
+                    <input type="number" value={sizeSqm} onChange={(e) => setSizeSqm(e.target.value)} placeholder="90" className="input" />
+                  </Field>
+                  <Field label="קומה">
+                    <input type="number" value={floor} onChange={(e) => setFloor(e.target.value)} placeholder="2" className="input" />
+                  </Field>
+                </>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="טלפון"><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="050-1234567" className="input" /></Field>
+            <Field label="וואטסאפ"><input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="972501234567" className="input" /></Field>
+          </div>
+          <Field label="כתובת"><input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="רחוב ומספר / תיאור מיקום" className="input" /></Field>
+
+          <Field label="מיקום העסק על המפה">
+            <LocationPicker lat={lat} lng={lng} onChange={(la, ln) => { setLat(la); setLng(ln); }} />
+          </Field>
+
+          <label className="flex cursor-pointer items-start gap-2 rounded-xl bg-gold/15 p-3 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={wantsGrowthContact}
+              onChange={(e) => setWantsGrowthContact(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              ✨ אשמח שתצרו איתי קשר לגבי <strong>חשיפה נוספת בתשלום</strong> והטמעת <strong>AI</strong> בעסק שלי
+            </span>
+          </label>
+
+          {!draftReady ? (
+            <Button fullWidth size="lg" disabled={!canGenerate || generating} onClick={handleGenerate}>
+              {generating ? "ה-AI בונה לכם טיוטה..." : isListing ? "✨ צרו לי את המודעה עם AI" : "✨ צרו לי דף עסק עם AI"}
+            </Button>
+          ) : (
+            <div className="space-y-4 rounded-2xl bg-surface p-4 shadow-soft">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-ink">הטיוטה שנוצרה - ניתן לערוך</h3>
+                <button onClick={handleGenerate} className="text-xs font-bold text-coral">🔁 יצירה חדשה</button>
+              </div>
+
+              <Field label="תיאור מלא">
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="input resize-none" />
+              </Field>
+
+              {menu.length > 0 && (
+                <OfferEditor title="פריטי תפריט" items={menu} onChange={(i, patch) => updateOfferName("menu", i, patch)} />
+              )}
+              {services.length > 0 && (
+                <OfferEditor title="שירותים" items={services} onChange={(i, patch) => updateOfferName("services", i, patch)} showDuration />
+              )}
+              {products.length > 0 && (
+                <OfferEditor title="מוצרים" items={products} onChange={(i, patch) => updateOfferName("products", i, patch)} />
+              )}
+
+              {isListing ? (
+                listingPaying ? (
+                  <div className="space-y-2 rounded-xl bg-bg p-3">
+                    <p className="text-sm text-ink">
+                      דמי פרסום מודעה: <strong>₪19</strong> ל-30 יום - המודעה תופיע בחיפוש ובדף הבית לכל אורך התקופה.
+                    </p>
+                    <Button fullWidth size="lg" variant="success" disabled={publishing} onClick={handlePublish}>
+                      {publishing ? "מפרסם..." : "אישור תשלום (דמו) ופרסום"}
+                    </Button>
+                    <button onClick={() => setListingPaying(false)} className="w-full text-center text-xs text-muted">
+                      ביטול
+                    </button>
+                  </div>
+                ) : (
+                  <Button fullWidth size="lg" onClick={() => setListingPaying(true)}>🚀 המשיכו לפרסום</Button>
+                )
+              ) : (
+                <Button fullWidth size="lg" disabled={publishing} onClick={handlePublish}>
+                  {publishing ? "מפרסם..." : "🚀 פרסמו עכשיו (חינם)"}
+                </Button>
+              )}
+              <p className="text-center text-xs text-muted">
+                הפרסום הוא באחריותכם - האפליקציה לא בודקת את התוכן לפני עלייתו לאוויר.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+          <div className="mb-2 text-sm font-bold text-muted">תצוגה מקדימה חיה</div>
+          <BusinessCard business={previewBusiness} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-semibold text-ink">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function OfferEditor({
+  title,
+  items,
+  onChange,
+  showDuration,
+}: {
+  title: string;
+  items: (MenuItem | ServiceItem | Product)[];
+  onChange: (index: number, patch: Record<string, unknown>) => void;
+  showDuration?: boolean;
+}) {
+  return (
+    <div>
+      <div className="mb-1 text-sm font-semibold text-ink">{title}</div>
+      <div className="space-y-2">
+        {items.map((item, i) => (
+          <div key={item.id} className="flex min-w-0 items-center gap-2">
+            <input
+              value={item.name}
+              onChange={(e) => onChange(i, { name: e.target.value })}
+              className="input min-w-0 flex-1"
+            />
+            <input
+              type="number"
+              value={item.price}
+              onChange={(e) => onChange(i, { price: Number(e.target.value) })}
+              className="input w-16 shrink-0"
+            />
+            {showDuration && "durationMinutes" in item && (
+              <input
+                type="number"
+                value={(item as ServiceItem).durationMinutes}
+                onChange={(e) => onChange(i, { durationMinutes: Number(e.target.value) })}
+                className="input w-14 shrink-0"
+                title="דקות"
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

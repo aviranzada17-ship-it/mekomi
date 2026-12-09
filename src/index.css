@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+/* ===== Google Sans — headings & display ===== */
+@font-face {
+  font-family: "Google Sans";
+  src: url("./assets/fonts/GoogleSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("./assets/fonts/GoogleSans-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("./assets/fonts/GoogleSans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ===== Google Sans 17pt — body, labels, buttons ===== */
+@font-face {
+  font-family: "Google Sans 17pt";
+  src: url("./assets/fonts/GoogleSans_17pt-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans 17pt";
+  src: url("./assets/fonts/GoogleSans_17pt-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans 17pt";
+  src: url("./assets/fonts/GoogleSans_17pt-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* Palette: earthy Shilo-bloc hills — cream / dark green / terracotta / tan */
+  --color-bg: #F9F7F4;
+  --color-ink: #1E2220;
+  --color-muted: #6F6A5E;
+  --color-coral: #C46D51;
+  --color-coral-light: #D68A6F;
+  --color-gold: #D5B983;
+  --color-plum: #2C3E2D;
+  --color-plum-dark: #1B2A1C;
+  --color-success: #4F7A52;
+  --color-surface: #FFFFFF;
+  --color-border: #E8E2D6;
+
+  --font-display: "Google Sans", "Noto Sans Hebrew", system-ui, sans-serif;
+  --font-body: "Google Sans 17pt", "Noto Sans Hebrew", system-ui, sans-serif;
+
+  --radius-card: 22px;
+  --radius-pill: 999px;
+
+  --shadow-soft: 0 10px 30px -12px rgba(30, 34, 32, 0.18);
+  --shadow-float: 0 20px 45px -18px rgba(30, 34, 32, 0.28);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html.dark {
+  --color-bg: #15181a;
+  --color-ink: #F3EFE6;
+  --color-muted: #A79F8E;
+  --color-surface: #1E231D;
+  --color-border: #2E352A;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+}
+
+/* Custom component classes live inside @layer so Tailwind utilities
+   (w-16, flex-1, shrink-0, ...) can still override them on the same element —
+   unlayered CSS always beats layered CSS regardless of source order. */
+@layer components {
+  /* Hide scrollbars for horizontally-scrolling carousels, keep touch scroll */
+  .scroll-snap-x {
+    scroll-snap-type: x mandatory;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scroll-snap-x::-webkit-scrollbar {
+    display: none;
+  }
+  .snap-item {
+    scroll-snap-align: start;
+  }
+
+  .input {
+    width: 100%;
+    border-radius: 14px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    padding: 0.65rem 1rem;
+    font-size: 0.9rem;
+    color: var(--color-ink);
+  }
+  .input:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(196, 109, 81, 0.35);
+  }
+
+  .marquee-track {
+    animation: marquee-scroll 32s linear infinite;
+  }
+  .marquee-track:hover {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes map-pulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}

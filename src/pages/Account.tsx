@@ -1,0 +1,222 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useUser } from "../context/UserContext";
+import { useBusinesses } from "../context/BusinessesContext";
+import { useRaffles } from "../context/RafflesContext";
+import { BusinessCard } from "../components/BusinessCard";
+import { Button } from "../components/ui/Button";
+import { categoryById } from "../data/categories";
+import { settlements } from "../data/settlements";
+
+const LEVELS = [
+  { min: 0, label: "חבר/ת קהילה", icon: "🌱" },
+  { min: 50, label: "תומך/ת מקומי/ת", icon: "🌿" },
+  { min: 150, label: "שגריר/ת האזור", icon: "🌳" },
+  { min: 400, label: "אלוף/ת מקומי", icon: "🏆" },
+];
+
+export function Account() {
+  const {
+    points,
+    likedIds,
+    orders,
+    joinedRaffleIds,
+    referralCode,
+    justClaimedReferralBonus,
+    dismissReferralBonusNotice,
+    priceAlerts,
+    removePriceAlert,
+  } = useUser();
+  const { businesses, myBusinessIds } = useBusinesses();
+  const { raffles } = useRaffles();
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const referralLink = `${window.location.origin}${window.location.pathname}?ref=${referralCode}`;
+  const copyReferralLink = async () => {
+    try {
+      await navigator.clipboard.writeText(referralLink);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2500);
+    } catch {
+      // ignore
+    }
+  };
+
+  const level = [...LEVELS].reverse().find((l) => points >= l.min) ?? LEVELS[0];
+  const nextLevel = LEVELS.find((l) => l.min > points);
+  const likedBusinesses = businesses.filter((b) => likedIds.includes(b.id));
+  const myBusinesses = businesses.filter((b) => myBusinessIds.includes(b.id));
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 pb-24">
+      {justClaimedReferralBonus && (
+        <div className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-success/10 p-3">
+          <span className="text-sm font-bold text-success">🎉 קיבלתם 10 נקודות בונוס על הצטרפות מהפניה!</span>
+          <button onClick={dismissReferralBonusNotice} className="text-xs text-muted">✕</button>
+        </div>
+      )}
+
+      <h1 className="font-display text-2xl font-bold text-ink">האזור האישי שלי</h1>
+      <p className="mt-1 text-sm text-muted">הנקודות, הלייקים וההזמנות שלכם במקום אחד</p>
+
+      <div className="mt-5 flex flex-wrap items-center gap-4 rounded-2xl bg-surface p-5 shadow-soft">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gold/20 text-3xl">
+          {level.icon}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-xs text-muted">הדרגה שלכם</div>
+          <div className="text-lg font-bold text-ink">{level.label}</div>
+          <div className="text-sm font-semibold text-coral">{points} נקודות</div>
+          {nextLevel && (
+            <div className="mt-1 text-xs text-muted">
+              עוד {nextLevel.min - points} נקודות לדרגת "{nextLevel.label}" {nextLevel.icon}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatTile label="נקודות" value={points} icon="⭐" />
+        <StatTile label="מקומות שאהבתי" value={likedBusinesses.length} icon="❤️" />
+        <StatTile label="הזמנות ותורים" value={orders.length} icon="🧾" />
+      </div>
+
+      <div className="mt-4 rounded-2xl bg-bg px-4 py-3 text-xs text-muted">
+        💡 כל לייק שווה 5 נקודות, כל הזמנה או תור שווה 15 נקודות. עסקים שמקבלים הרבה לייקים עולים
+        לראש רשימות החיפוש — ככה כולנו מחזקים את העסקים המקומיים ביחד.
+      </div>
+
+      <section className="mt-6">
+        <h2 className="mb-3 font-display text-lg font-bold text-ink">❤️ המקומות שאהבתי</h2>
+        {likedBusinesses.length === 0 ? (
+          <div className="rounded-xl bg-surface p-6 text-center text-sm text-muted shadow-soft">
+            עוד לא סימנתם לייק לאף עסק. מצאו עסקים שאתם אוהבים ותנו להם ❤️!
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {likedBusinesses.map((b) => (
+              <BusinessCard key={b.id} business={b} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-6">
+        <h2 className="mb-3 font-display text-lg font-bold text-ink">🧾 הזמנות ותורים אחרונים</h2>
+        {orders.length === 0 ? (
+          <div className="rounded-xl bg-surface p-6 text-center text-sm text-muted shadow-soft">
+            עדיין לא ביצעתם הזמנה או קביעת תור דרך המערכת.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {orders.map((o) => (
+              <div key={o.id} className="flex items-center justify-between rounded-xl bg-surface p-3 shadow-soft">
+                <div>
+                  <div className="text-sm font-bold text-ink">{o.businessName}</div>
+                  <div className="text-xs text-muted">{o.summary}</div>
+                </div>
+                <div className="text-left text-xs text-muted">
+                  <div>{new Date(o.date).toLocaleDateString("he-IL")}</div>
+                  <div className="font-bold text-success">+{o.pointsEarned} נק'</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {joinedRaffleIds.length > 0 && (
+        <section className="mt-6">
+          <h2 className="mb-3 font-display text-lg font-bold text-ink">🎁 ההגרלות שלי</h2>
+          <div className="space-y-2">
+            {raffles
+              .filter((r) => joinedRaffleIds.includes(r.id))
+              .map((r) => (
+                <div key={r.id} className="flex items-center justify-between rounded-xl bg-surface p-3 shadow-soft">
+                  <div>
+                    <div className="text-sm font-bold text-ink">{r.title}: {r.prize}</div>
+                    <div className="text-xs text-muted">בחסות {r.sponsorName}</div>
+                  </div>
+                  <div className="text-xs font-bold text-success">✅ רשום/ה</div>
+                </div>
+              ))}
+          </div>
+        </section>
+      )}
+
+      <section className="mt-6 rounded-2xl bg-surface p-5 shadow-soft">
+        <h2 className="mb-2 font-display text-lg font-bold text-ink">🎁 הזמינו חברים</h2>
+        <p className="mb-3 text-sm text-muted">
+          כל חבר/ה שמצטרף/ת עם הקישור שלכם מקבל/ת 10 נקודות בונוס מתנה.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input readOnly value={referralLink} className="input min-w-0 flex-1 text-xs" />
+          <Button size="sm" onClick={copyReferralLink}>{linkCopied ? "הקישור הועתק! ✓" : "העתקת קישור"}</Button>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(`מצטרפים אליי ל"מקומי" - פלטפורמת העסקים של גוש שילה ובנימין! ${referralLink}`)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Button size="sm" variant="secondary">📤 שיתוף בוואטסאפ</Button>
+          </a>
+        </div>
+      </section>
+
+      {priceAlerts.length > 0 && (
+        <section className="mt-6 rounded-2xl bg-surface p-5 shadow-soft">
+          <h2 className="mb-2 font-display text-lg font-bold text-ink">🔔 התראות שמורות</h2>
+          <div className="space-y-2">
+            {priceAlerts.map((a) => {
+              const cat = categoryById(a.categoryId);
+              const settlement = settlements.find((s) => s.id === a.settlementId);
+              return (
+                <div key={a.id} className="flex items-center justify-between rounded-xl bg-bg p-3">
+                  <div className="text-sm text-ink">
+                    {cat ? cat.name : a.categoryId}
+                    {settlement && ` · ${settlement.name}`}
+                    {a.maxPrice && ` · עד ₪${a.maxPrice}`}
+                  </div>
+                  <button onClick={() => removePriceAlert(a.id)} className="text-xs text-muted">הסרה ✕</button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="mt-6 rounded-2xl bg-surface p-5 shadow-soft">
+        <h2 className="mb-2 font-display text-lg font-bold text-ink">💼 העסקים שלי</h2>
+        {myBusinesses.length === 0 ? (
+          <>
+            <p className="mb-3 text-sm text-muted">עדיין לא פרסמתם עסק באפליקציה.</p>
+            <Link to="/new-business">
+              <Button>פרסמו עסק חדש בחינם</Button>
+            </Link>
+          </>
+        ) : (
+          <>
+            <ul className="mb-3 space-y-1 text-sm text-ink">
+              {myBusinesses.map((b) => (
+                <li key={b.id}>• {b.name}</li>
+              ))}
+            </ul>
+            <Link to="/dashboard">
+              <Button variant="secondary">לדשבורד ניהול העסק</Button>
+            </Link>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function StatTile({ label, value, icon }: { label: string; value: number; icon: string }) {
+  return (
+    <div className="rounded-2xl bg-surface p-4 shadow-soft">
+      <div className="text-xs text-muted">{label}</div>
+      <div className="mt-1 flex items-center gap-1 text-2xl font-bold text-ink">
+        <span>{icon}</span> {value}
+      </div>
+    </div>
+  );
+}

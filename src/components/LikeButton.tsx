@@ -1,0 +1,33 @@
+import { useUser } from "../context/UserContext";
+import clsx from "clsx";
+
+export function LikeButton({
+  businessId,
+  likeCount,
+  size = "md",
+}: {
+  businessId: string;
+  likeCount: number;
+  size?: "sm" | "md";
+}) {
+  const { isLiked, toggleLike } = useUser();
+  const liked = isLiked(businessId);
+
+  return (
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+        toggleLike(businessId);
+      }}
+      title={liked ? "הסרת לייק" : "אהבתי! (+5 נקודות)"}
+      className={clsx(
+        "flex items-center gap-1 rounded-full font-semibold transition-colors",
+        size === "sm" ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-sm",
+        liked ? "bg-coral text-white" : "bg-black/35 text-white backdrop-blur-sm hover:bg-black/50"
+      )}
+    >
+      <span>{liked ? "❤️" : "🤍"}</span>
+      {likeCount}
+    </button>
+  );
+}

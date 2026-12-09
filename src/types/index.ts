@@ -1,0 +1,142 @@
+export type BusinessTemplate = "food" | "service" | "shop" | "listing";
+
+export type ListingKind = "job" | "rent" | "sale";
+
+export interface Settlement {
+  id: string;
+  name: string;
+  region: "גוש שילה" | "מטה בנימין";
+  lat: number;
+  lng: number;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  icon: string; // emoji placeholder until real icon set is attached
+  image: string; // gradient/placeholder key
+  template: BusinessTemplate;
+  listingKind?: ListingKind;
+}
+
+export interface OpeningHoursRange {
+  day: number; // 0=Sunday .. 6=Saturday
+  open: string; // "09:00"
+  close: string; // "18:00"
+}
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+  category: string;
+  image?: string;
+}
+
+export interface ServiceItem {
+  id: string;
+  name: string;
+  durationMinutes: number;
+  price: number;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  price: number;
+  image?: string;
+  inStock: boolean;
+}
+
+export interface Review {
+  id: string;
+  author: string;
+  rating: number;
+  text: string;
+  date: string;
+}
+
+export interface Business {
+  id: string;
+  ownerId?: string; // auth.users id of the publisher; undefined for not-yet-migrated/local-only data
+  name: string;
+  categoryId: string;
+  template: BusinessTemplate;
+  settlementId: string;
+  shortDescription: string;
+  description: string;
+  phone: string;
+  whatsapp: string;
+  address: string;
+  lat: number;
+  lng: number;
+  rating: number;
+  reviewCount: number;
+  viewCount: number;
+  likeCount: number;
+  isFeatured: boolean;
+  isPremium: boolean;
+  wantsGrowthContact?: boolean;
+  coverColor: string; // gradient key for placeholder cover
+  openingHours: OpeningHoursRange[];
+  menu?: MenuItem[];
+  services?: ServiceItem[];
+  products?: Product[];
+  reviews: Review[];
+  gallery: string[]; // placeholder color keys
+  createdAt: string;
+  listingKind?: ListingKind;
+  listingDetails?: ListingDetails;
+  leadCount?: number; // how many times a resident tapped call/whatsapp from a "request a service" match
+  premiumUntil?: string; // ISO date; demo subscription expiry for the "מומלץ" upgrade
+  loyaltyGoal?: number; // e.g. 5 — number of orders/visits to earn the reward
+  loyaltyReward?: string; // e.g. "קפה חינם"
+}
+
+export interface PriceAlert {
+  id: string;
+  categoryId: string;
+  settlementId?: string; // undefined/"" = any settlement
+  maxPrice?: number; // undefined = any price
+  createdAt: string;
+}
+
+export type CommunityPostType = "lost-found" | "carpool" | "secondhand" | "event";
+
+export interface CommunityPost {
+  id: string;
+  type: CommunityPostType;
+  title: string;
+  body: string;
+  settlementId: string;
+  phone: string;
+  createdAt: string;
+  eventDate?: string; // ISO date; set for type "event" only
+}
+
+export interface ListingDetails {
+  // used for jobs / rentals / sales
+  price?: number; // salary or rent/sale price
+  rooms?: number;
+  sizeSqm?: number;
+  floor?: number;
+  employmentType?: string; // for jobs: "משרה חלקית" / "משרה מלאה"
+  seeking?: boolean; // for jobs: true = a person looking for work, false/undefined = an employer posting a job
+  publishedUntil?: string; // ISO date; demo paid-listing expiry for jobs/rent/sale ads
+}
+
+export interface BusinessStory {
+  id: string;
+  businessId: string;
+  emoji: string;
+  text: string;
+  createdAt: string; // ISO date; stories auto-expire 24h after this
+}
+
+export interface CartItem {
+  menuItemId: string;
+  name: string;
+  price: number;
+  quantity: number;
+}

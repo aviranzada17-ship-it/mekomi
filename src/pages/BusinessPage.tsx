@@ -1,0 +1,621 @@
+import { useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { categoryById } from "../data/categories";
+import { settlementById } from "../data/settlements";
+import { isOpenNow } from "../data/businesses";
+import { useBusinesses } from "../context/BusinessesContext";
+import { useCart } from "../context/CartContext";
+import { useUser } from "../context/UserContext";
+import { coverGradient } from "../lib/theme";
+import { imageForCategory } from "../lib/categoryImages";
+import { LikeButton } from "../components/LikeButton";
+import { dayName, formatViews, telLink, wazeLink, whatsappLink } from "../lib/format";
+import { Button } from "../components/ui/Button";
+import { Badge } from "../components/ui/Badge";
+import { Footer } from "../components/Footer";
+import { useShabbatMode } from "../lib/useShabbatMode";
+import { LoyaltyCard } from "../components/LoyaltyCard";
+import { CustomerChatWidget } from "../components/CustomerChatWidget";
+import { ShareButton } from "../components/ShareButton";
+import type { Business, MenuItem, ServiceItem, Product } from "../types";
+
+type Tab = "offer" | "about" | "reviews";
+
+export function BusinessPage() {
+  const { id } = useParams();
+  const { getById } = useBusinesses();
+  const business = id ? getById(id) : undefined;
+  const [tab, setTab] = useState<Tab>("offer");
+
+  if (!business) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-16 text-center text-muted">
+        העסק לא נמצא. <Link to="/search" className="font-bold text-coral">חזרה לחיפוש</Link>
+      </div>
+    );
+  }
+
+  const category = categoryById(business.categoryId);
+  const settlement = settlementById(business.settlementId);
+  const open = isOpenNow(business);
+  const offerLabel =
+    business.template === "food" ? "תפריט" : business.template === "service" ? "שירותים" : "מוצרים";
+
+  if (business.template === "listing") {
+    return <ListingDetailPage business={business} />;
+  }
+
+  return (
+    <div className="pb-24">
+      <div className="relative flex h-56 flex-col justify-end p-4 text-white">
+        <img
+          src={imageForCategory(business.categoryId)}
+          alt={business.name}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-black/0" />
+        <Link
+          to="/search"
+          className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm"
+        >
+          →
+        </Link>
+        <div className="relative z-10">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <Badge tone={open ? "success" : "muted"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
+            <Badge tone="dark">👁 {formatViews(business.viewCount)} צפו</Badge>
+            <LikeButton businessId={business.id} likeCount={business.likeCount} size="sm" />
+            <ShareButton text={`תראו את ${business.name} ב"מקומי"`} tone="dark" />
+          </div>
+          <h1 className="font-display text-2xl font-bold drop-shadow">{business.name}</h1>
+          <div className="flex items-center gap-2 text-sm opacity-90">
+            <span>{category?.name}</span>
+            <span>·</span>
+            <span>{settlement?.name}</span>
+            {business.rating > 0 && (
+              <>
+                <span>·</span>
+                <span className="text-gold">★</span> {business.rating.toFixed(1)} ({business.reviewCount})
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* quick info row */}
+      <div className="mx-auto grid max-w-5xl grid-cols-3 gap-2 px-4 py-3">
+        <a href={wazeLink(business.address)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+          <span className="text-xl">🧭</span>
+          <span className="text-xs font-semibold text-ink">ניווט</span>
+        </a>
+        <a href={whatsappLink(business.whatsapp)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+          <span className="text-xl">💬</span>
+          <span className="text-xs font-semibold text-ink">וואטסאפ</span>
+        </a>
+        <a href={telLink(business.phone)} className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+          <span className="text-xl">📞</span>
+          <span className="text-xs font-semibold text-ink">התקשרו</span>
+        </a>
+      </div>
+
+      <div className="mx-auto max-w-5xl px-4">
+        <div className="mb-4">
+          <LoyaltyCard business={business} />
+        </div>
+
+        {/* gallery */}
+        <div className="flex gap-2 overflow-x-auto pb-2">
+          {business.gallery.map((_, i) => (
+            <img
+              key={i}
+              src={imageForCategory(business.categoryId)}
+              alt=""
+              className="h-20 w-28 shrink-0 rounded-xl object-cover"
+            />
+          ))}
+        </div>
+
+        {/* tabs */}
+        <div className="mt-4 flex gap-2 border-b border-border">
+          {(
+            [
+              ["offer", offerLabel],
+              ["about", "אודות"],
+              ["reviews", `ביקורות (${business.reviewCount})`],
+            ] as [Tab, string][]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setTab(key)}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm font-bold transition-colors ${
+                tab === key ? "border-coral text-coral" : "border-transparent text-muted"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="py-4">
+          {tab === "offer" && business.template === "food" && <FoodTab businessId={business.id} menu={business.menu ?? []} />}
+          {tab === "offer" && business.template === "service" && (
+            <ServicesTab businessId={business.id} businessName={business.name} services={business.services ?? []} />
+          )}
+          {tab === "offer" && business.template === "shop" && (
+            <ShopTab businessId={business.id} products={business.products ?? []} />
+          )}
+          {tab === "about" && (
+            <div className="space-y-4">
+              <p className="text-sm leading-relaxed text-ink/90">{business.description}</p>
+              <div className="rounded-xl bg-surface p-4 text-sm shadow-soft">
+                <div className="font-bold text-ink">שעות פתיחה</div>
+                <ul className="mt-2 space-y-1 text-muted">
+                  {business.openingHours.map((h, i) => (
+                    <li key={i} className="flex justify-between">
+                      <span>{dayName(h.day)}</span>
+                      <span>{h.open} - {h.close}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-xl bg-surface p-4 text-sm shadow-soft">
+                <div className="font-bold text-ink">כתובת</div>
+                <p className="mt-1 text-muted">{business.address}, {settlement?.name}</p>
+              </div>
+            </div>
+          )}
+          {tab === "reviews" && <ReviewsTab business={business} />}
+        </div>
+      </div>
+
+      {business.template === "food" && <FoodCartBar businessId={business.id} businessName={business.name} />}
+      {business.template === "shop" && <FoodCartBar businessId={business.id} businessName={business.name} />}
+
+      <CustomerChatWidget business={business} />
+
+      <Footer />
+    </div>
+  );
+}
+
+function FoodTab({ businessId, menu }: { businessId: string; menu: MenuItem[] }) {
+  const { addItem, items, businessId: cartBiz } = useCart();
+  const shabbat = useShabbatMode();
+  const grouped = useMemo(() => {
+    const map = new Map<string, MenuItem[]>();
+    menu.forEach((m) => {
+      map.set(m.category, [...(map.get(m.category) ?? []), m]);
+    });
+    return map;
+  }, [menu]);
+
+  if (!menu.length) return <EmptyState text="התפריט עדיין לא עודכן." />;
+
+  return (
+    <div className="space-y-6">
+      {[...grouped.entries()].map(([cat, list]) => (
+        <div key={cat}>
+          <h3 className="mb-2 font-bold text-ink">{cat}</h3>
+          <div className="space-y-2">
+            {list.map((item) => {
+              const qty =
+                cartBiz === businessId
+                  ? items.find((i) => i.menuItemId === item.id)?.quantity ?? 0
+                  : 0;
+              return (
+                <div key={item.id} className="flex items-center justify-between rounded-xl bg-surface p-3 shadow-soft">
+                  <div>
+                    <div className="font-semibold text-ink">{item.name}</div>
+                    {item.description && <div className="text-xs text-muted">{item.description}</div>}
+                    <div className="mt-1 text-sm font-bold text-coral">{item.price} ₪</div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={qty > 0 ? "secondary" : "primary"}
+                    disabled={shabbat}
+                    title={shabbat ? "זמין במוצאי שבת" : undefined}
+                    onClick={() => addItem(businessId, item)}
+                  >
+                    {qty > 0 ? `בסל (${qty}) +` : "הוסיפו לסל"}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ShopTab({ businessId, products }: { businessId: string; products: Product[] }) {
+  const { addItem, items, businessId: cartBiz } = useCart();
+  const shabbat = useShabbatMode();
+  if (!products.length) return <EmptyState text="הקטלוג עדיין לא עודכן." />;
+
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {products.map((p) => {
+        const qty = cartBiz === businessId ? items.find((i) => i.menuItemId === p.id)?.quantity ?? 0 : 0;
+        return (
+          <div key={p.id} className="rounded-xl bg-surface p-3 shadow-soft">
+            <div className="mb-2 h-20 rounded-lg" style={{ background: coverGradient("gold") }} />
+            <div className="text-sm font-semibold text-ink">{p.name}</div>
+            <div className="text-sm font-bold text-coral">{p.price} ₪</div>
+            {!p.inStock ? (
+              <span className="mt-2 block text-xs text-muted">לא במלאי</span>
+            ) : (
+              <Button
+                size="sm"
+                fullWidth
+                className="mt-2"
+                variant={qty > 0 ? "secondary" : "primary"}
+                disabled={shabbat}
+                title={shabbat ? "זמין במוצאי שבת" : undefined}
+                onClick={() => addItem(businessId, p)}
+              >
+                {qty > 0 ? `בסל (${qty}) +` : "הוסיפו לסל"}
+              </Button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ServicesTab({
+  businessId,
+  businessName,
+  services,
+}: {
+  businessId: string;
+  businessName: string;
+  services: ServiceItem[];
+}) {
+  const { addOrder } = useUser();
+  const shabbat = useShabbatMode();
+  const [selected, setSelected] = useState<ServiceItem | null>(null);
+  const [date, setDate] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+
+  const nextDays = useMemo(() => {
+    return Array.from({ length: 6 }).map((_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      return d;
+    });
+  }, []);
+
+  const slots = ["09:00", "10:30", "12:00", "14:00", "16:30", "18:00"];
+
+  if (!services.length) return <EmptyState text="רשימת השירותים עדיין לא עודכנה." />;
+
+  if (confirmed && selected && date && time) {
+    return (
+      <div className="rounded-2xl bg-success/10 p-6 text-center">
+        <div className="text-3xl">✅</div>
+        <h3 className="mt-2 font-bold text-ink">התור נקבע בהצלחה!</h3>
+        <p className="mt-1 text-sm text-muted">
+          {selected.name} · {new Date(date).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" })} בשעה {time}
+        </p>
+        <Button size="sm" variant="secondary" className="mt-4" onClick={() => { setConfirmed(false); setSelected(null); }}>
+          קביעת תור נוסף
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        {services.map((s) => (
+          <button
+            key={s.id}
+            onClick={() => setSelected(s)}
+            className={`flex w-full items-center justify-between rounded-xl p-3 text-right shadow-soft transition-colors ${
+              selected?.id === s.id ? "bg-coral text-white" : "bg-surface text-ink"
+            }`}
+          >
+            <div>
+              <div className="font-semibold">{s.name}</div>
+              <div className={`text-xs ${selected?.id === s.id ? "text-white/80" : "text-muted"}`}>
+                {s.durationMinutes} דקות
+              </div>
+            </div>
+            <div className="font-bold">{s.price > 0 ? `${s.price} ₪` : "ללא עלות"}</div>
+          </button>
+        ))}
+      </div>
+
+      {selected && (
+        <div className="rounded-xl bg-surface p-4 shadow-soft">
+          <div className="mb-2 font-bold text-ink">בחרו יום</div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {nextDays.map((d) => {
+              const iso = d.toISOString();
+              const active = date === iso;
+              return (
+                <button
+                  key={iso}
+                  onClick={() => setDate(iso)}
+                  className={`shrink-0 rounded-xl px-3 py-2 text-center text-xs font-bold ${
+                    active ? "bg-plum text-white" : "bg-bg text-ink"
+                  }`}
+                >
+                  <div>{d.toLocaleDateString("he-IL", { weekday: "short" })}</div>
+                  <div>{d.getDate()}/{d.getMonth() + 1}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {date && (
+            <>
+              <div className="mb-2 mt-4 font-bold text-ink">בחרו שעה</div>
+              <div className="flex flex-wrap gap-2">
+                {slots.map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setTime(t)}
+                    className={`rounded-full px-3 py-1.5 text-sm font-bold ${
+                      time === t ? "bg-coral text-white" : "bg-bg text-ink"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {date && time && (
+            <Button
+              fullWidth
+              className="mt-4"
+              disabled={shabbat}
+              title={shabbat ? "זמין במוצאי שבת" : undefined}
+              onClick={() => {
+                addOrder({
+                  businessId,
+                  businessName,
+                  summary: `תור: ${selected.name}`,
+                  pointsEarned: 15,
+                });
+                setConfirmed(true);
+              }}
+            >
+              אישור תור - {selected.name}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReviewsTab({ business }: { business: Business }) {
+  const { addReview } = useBusinesses();
+  const { hasReviewed, markReviewed } = useUser();
+  const [writing, setWriting] = useState(false);
+  const [author, setAuthor] = useState("");
+  const [stars, setStars] = useState(5);
+  const [text, setText] = useState("");
+  const [thanked, setThanked] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const reviewed = hasReviewed(business.id);
+  const reviews = business.reviews;
+
+  const submit = async () => {
+    if (!author.trim() || !text.trim() || submitting) return;
+    setSubmitting(true);
+    try {
+      await addReview(business.id, { authorName: author.trim(), rating: stars, text: text.trim() });
+      markReviewed(business.id);
+      setWriting(false);
+      setThanked(true);
+      setAuthor("");
+      setText("");
+      setStars(5);
+    } catch (e) {
+      console.error(e); // eslint-disable-line no-console
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      {!reviewed && (
+        <div className="rounded-xl bg-surface p-4 shadow-soft">
+          {thanked ? (
+            <p className="text-sm font-semibold text-success">✅ תודה על הביקורת שלכם!</p>
+          ) : !writing ? (
+            <Button size="sm" onClick={() => setWriting(true)}>✍️ כתבו ביקורת</Button>
+          ) : (
+            <div className="space-y-2">
+              <input
+                value={author}
+                onChange={(e) => setAuthor(e.target.value)}
+                placeholder="השם שלכם"
+                className="input"
+              />
+              <div className="flex gap-1 text-2xl">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setStars(n)}
+                    className={n <= stars ? "text-gold" : "text-border"}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                rows={3}
+                placeholder="איך היה? שתפו את החוויה שלכם..."
+                className="input w-full resize-none"
+              />
+              <div className="flex gap-2">
+                <Button size="sm" disabled={!author.trim() || !text.trim() || submitting} onClick={submit}>
+                  {submitting ? "מפרסם..." : "פרסום ביקורת"}
+                </Button>
+                <button onClick={() => setWriting(false)} className="text-xs text-muted">ביטול</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {!reviews.length ? (
+        <EmptyState text="עדיין אין ביקורות - היו הראשונים לכתוב!" />
+      ) : (
+        reviews.map((r) => (
+          <div key={r.id} className="rounded-xl bg-surface p-4 shadow-soft">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-ink">{r.author}</span>
+              <span className="text-gold">{"★".repeat(r.rating)}</span>
+            </div>
+            <p className="mt-1 text-sm text-muted">{r.text}</p>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+function EmptyState({ text }: { text: string }) {
+  return <div className="rounded-xl bg-surface p-8 text-center text-sm text-muted shadow-soft">{text}</div>;
+}
+
+function FoodCartBar({ businessId, businessName }: { businessId: string; businessName: string }) {
+  const { businessId: cartBiz, total, count, clear } = useCart();
+  const { addOrder } = useUser();
+  const shabbat = useShabbatMode();
+  const [paying, setPaying] = useState(false);
+  const [done, setDone] = useState(false);
+
+  if (done) {
+    return (
+      <div className="fixed inset-x-0 bottom-16 z-30 mx-auto max-w-5xl px-4">
+        <div className="rounded-2xl bg-success p-4 text-center text-white shadow-float">
+          ✅ ההזמנה התקבלה! העסק יחזור אליכם בהקדם.
+        </div>
+      </div>
+    );
+  }
+
+  if (cartBiz !== businessId || count === 0) return null;
+
+  const confirmPayment = () => {
+    addOrder({ businessId, businessName, summary: `הזמנה (${count} פריטים)`, pointsEarned: 15 });
+    clear();
+    setPaying(false);
+    setDone(true);
+    setTimeout(() => setDone(false), 4000);
+  };
+
+  return (
+    <div className="fixed inset-x-0 bottom-16 z-30 mx-auto max-w-5xl px-4">
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink p-3 text-white shadow-float">
+        <div className="text-sm font-bold">{count} פריטים · {total} ₪</div>
+        {paying ? (
+          <Button size="sm" variant="success" disabled={shabbat} onClick={confirmPayment}>
+            אישור תשלום (דמו)
+          </Button>
+        ) : (
+          <Button size="sm" disabled={shabbat} title={shabbat ? "זמין במוצאי שבת" : undefined} onClick={() => setPaying(true)}>
+            מעבר לתשלום
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ListingDetailPage({ business }: { business: ReturnType<typeof useBusinesses>["businesses"][number] }) {
+  const category = categoryById(business.categoryId);
+  const settlement = settlementById(business.settlementId);
+  const { addLead } = useBusinesses();
+  const { isJobSaved, toggleSaveJob } = useUser();
+  const d = business.listingDetails;
+  const isJob = business.categoryId === "jobs";
+  const saved = isJobSaved(business.id);
+
+  const logLead = (channel: "whatsapp" | "phone") => addLead(business.id, channel);
+
+  return (
+    <div className="pb-24">
+      <div className="relative flex h-44 flex-col justify-end p-4 text-white">
+        <img
+          src={imageForCategory(business.categoryId)}
+          alt={business.name}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-black/0" />
+        <Link to="/search" className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/30">→</Link>
+        <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
+          <ShareButton text={`תראו את "${business.name}" ב"מקומי"`} tone="dark" />
+          {isJob && (
+            <button
+              onClick={() => toggleSaveJob(business.id)}
+              aria-label={saved ? "הסרה מהשמורים" : "שמירת המשרה"}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-black/30 text-lg"
+            >
+              {saved ? "★" : "☆"}
+            </button>
+          )}
+        </div>
+        <div className="relative z-10">
+          <Badge tone="dark">{category?.name}</Badge>
+          <h1 className="font-display mt-1 text-xl font-bold">{business.name}</h1>
+          <div className="text-sm opacity-90">{settlement?.name}</div>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-5xl space-y-4 px-4 py-4">
+        {d && (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {d.price !== undefined && (
+              <Stat label={business.listingKind === "job" ? "שכר" : "מחיר"} value={`${d.price.toLocaleString("he-IL")} ₪`} />
+            )}
+            {d.rooms !== undefined && <Stat label="חדרים" value={String(d.rooms)} />}
+            {d.sizeSqm !== undefined && <Stat label="מ״ר" value={String(d.sizeSqm)} />}
+            {d.employmentType && <Stat label="סוג משרה" value={d.employmentType} />}
+            {(business.leadCount ?? 0) > 0 && <Stat label="פניות" value={String(business.leadCount)} />}
+          </div>
+        )}
+
+        <p className="rounded-xl bg-surface p-4 text-sm leading-relaxed text-ink/90 shadow-soft">
+          {business.description}
+        </p>
+
+        <div className="grid grid-cols-3 gap-2">
+          <a href={wazeLink(business.address)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+            <span className="text-xl">🧭</span><span className="text-xs font-semibold">ניווט</span>
+          </a>
+          <a href={whatsappLink(business.whatsapp)} target="_blank" rel="noreferrer" onClick={() => logLead("whatsapp")} className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+            <span className="text-xl">💬</span><span className="text-xs font-semibold">וואטסאפ</span>
+          </a>
+          <a href={telLink(business.phone)} onClick={() => logLead("phone")} className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+            <span className="text-xl">📞</span><span className="text-xs font-semibold">התקשרו</span>
+          </a>
+        </div>
+      </div>
+      <Footer />
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-surface p-3 text-center shadow-soft">
+      <div className="text-xs text-muted">{label}</div>
+      <div className="font-bold text-ink">{value}</div>
+    </div>
+  );
+}
