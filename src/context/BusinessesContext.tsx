@@ -16,6 +16,7 @@ interface BusinessesContextValue {
   addReview: (businessId: string, review: { authorName: string; rating: number; text: string }) => Promise<void>;
   addLead: (businessId: string, channel: "whatsapp" | "phone") => void;
   refreshBusiness: (businessId: string) => Promise<void>;
+  recordView: (businessId: string) => void;
 }
 
 const BusinessesContext = createContext<BusinessesContextValue | null>(null);
@@ -93,6 +94,9 @@ function mapRow(row: Record<string, unknown>): Business {
     premiumUntil: (row.premium_until as string) ?? undefined,
     loyaltyGoal: (row.loyalty_goal as number) ?? undefined,
     loyaltyReward: (row.loyalty_reward as string) ?? undefined,
+    offerText: (row.offer_text as string) ?? undefined,
+    offerExpiresAt: (row.offer_expires_at as string) ?? undefined,
+    photoUrls: (row.photo_urls as string[]) ?? [],
   };
 }
 
@@ -119,11 +123,14 @@ function toRow(patch: Partial<Business>): Record<string, unknown> {
   if (patch.gallery !== undefined) row.gallery = patch.gallery;
   if (patch.listingKind !== undefined) row.listing_kind = patch.listingKind;
   if (patch.listingDetails !== undefined) row.listing_details = patch.listingDetails;
-  // these three are optional fields that callers also clear by passing undefined,
+  if (patch.photoUrls !== undefined) row.photo_urls = patch.photoUrls;
+  // these are optional fields that callers also clear by passing undefined,
   // so presence-check with `in` rather than `!== undefined`.
   if ("premiumUntil" in patch) row.premium_until = patch.premiumUntil ?? null;
   if ("loyaltyGoal" in patch) row.loyalty_goal = patch.loyaltyGoal ?? null;
   if ("loyaltyReward" in patch) row.loyalty_reward = patch.loyaltyReward ?? null;
+  if ("offerText" in patch) row.offer_text = patch.offerText ?? null;
+  if ("offerExpiresAt" in patch) row.offer_expires_at = patch.offerExpiresAt ?? null;
   return row;
 }
 
@@ -170,7 +177,7 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
   };
 
   const addBusiness = async (business: Business) => {
-    if (!userId) return;
+    if (!userId) throw new Error("עדיין מתחברים לשרת - נסו שוב בעוד רגע");
     const row = { ...toRow(business), id: business.id, owner_id: userId } as Database["public"]["Tables"]["businesses"]["Insert"];
     const { error } = await supabase.from("businesses").insert(row);
     if (error) throw new Error(error.message);
@@ -253,9 +260,18 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
       });
   };
 
+  const recordView = (businessId: string) => {
+    setBusinesses((prev) =>
+      prev.map((b) => (b.id === businessId ? { ...b, viewCount: b.viewCount + 1 } : b))
+    );
+    void supabase.rpc("increment_business_view", { target_id: businessId }).then(({ error }) => {
+      if (error) console.error("Failed to record view:", error.message); // eslint-disable-line no-console
+    });
+  };
+
   return (
     <BusinessesContext.Provider
-      value={{ businesses, loading, addBusiness, updateBusiness, myBusinessIds, getById, addReview, addLead, refreshBusiness }}
+      value={{ businesses, loading, addBusiness, updateBusiness, myBusinessIds, getById, addReview, addLead, refreshBusiness, recordView }}
     >
       {children}
     </BusinessesContext.Provider>

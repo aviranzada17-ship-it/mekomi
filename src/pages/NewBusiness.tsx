@@ -9,6 +9,7 @@ import type { Business, MenuItem, ServiceItem, Product } from "../types";
 import { Button } from "../components/ui/Button";
 import { BusinessCard } from "../components/BusinessCard";
 import { LocationPicker } from "../components/LocationPicker";
+import { PhotoUploader } from "../components/PhotoUploader";
 
 export function NewBusiness() {
   const navigate = useNavigate();
@@ -28,6 +29,8 @@ export function NewBusiness() {
   const [lat, setLat] = useState(firstSettlement.lat);
   const [lng, setLng] = useState(firstSettlement.lng);
   const [wantsGrowthContact, setWantsGrowthContact] = useState(false);
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [offerText, setOfferText] = useState("");
 
   const [seeking, setSeeking] = useState(params.get("seeking") === "true");
   const [listingPrice, setListingPrice] = useState("");
@@ -103,6 +106,8 @@ export function NewBusiness() {
       products,
       reviews: [],
       gallery: ["coral", "gold"],
+      photoUrls,
+      offerText: offerText.trim() || undefined,
       createdAt: new Date().toISOString(),
       listingKind: category.listingKind,
       listingDetails,
@@ -124,6 +129,8 @@ export function NewBusiness() {
       products,
       category,
       listingDetails,
+      photoUrls,
+      offerText,
     ]
   );
 
@@ -146,9 +153,12 @@ export function NewBusiness() {
     if (kind === "products") setProducts((prev) => prev.map((it, i) => (i === index ? { ...it, ...patch } : it)));
   };
 
+  const [publishError, setPublishError] = useState("");
+
   const handlePublish = async () => {
     if (publishing) return;
     setPublishing(true);
+    setPublishError("");
     try {
       const id = newBusinessId(name);
       let finalListingDetails = previewBusiness.listingDetails;
@@ -161,7 +171,7 @@ export function NewBusiness() {
       await addBusiness(finalBusiness);
       setPublished(id);
     } catch (e) {
-      console.error(e); // eslint-disable-line no-console
+      setPublishError(e instanceof Error ? e.message : "הפרסום נכשל, נסו שוב.");
     } finally {
       setPublishing(false);
     }
@@ -194,9 +204,17 @@ export function NewBusiness() {
       </h1>
       <p className="mt-1 text-sm text-muted">
         {isListing
-          ? "כמה פרטים קצרים, וה-AI ינסח לכם מודעה מלאה שתוכלו לערוך ולפרסם מיד. (דמו - ללא חיבור למודל שפה חי)"
-          : "כמה פרטים קצרים, וה-AI יבנה לכם טיוטת דף עסק מלאה שתוכלו לערוך ולפרסם מיד. (דמו - ללא חיבור למודל שפה חי)"}
+          ? "כמה פרטים קצרים ואנחנו נעזור לכם לנסח מודעה מלאה שתוכלו לערוך ולפרסם מיד."
+          : "כמה פרטים קצרים ואנחנו נלווה אתכם צעד-צעד לדף עסק מלא שתוכלו לערוך ולפרסם מיד."}
       </p>
+      <div className="mt-3 flex items-start gap-2 rounded-xl bg-coral/10 p-3 text-sm text-ink">
+        <span className="text-lg">🤝</span>
+        <span>
+          לא לבד בתהליך - בכל שלב נסביר מה למלא ולמה, ותקבלו טיוטה ראשונית מוכנה לעריכה.{" "}
+          <strong>חשוב לדעת:</strong> הטיוטה נבנית מהפרטים שתמלאו (לא בינה מלאכותית אמיתית) - ככה שתמיד
+          תעברו עליה ותתאימו אותה לעסק שלכם לפני הפרסום.
+        </span>
+      </div>
 
       <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
@@ -253,6 +271,26 @@ export function NewBusiness() {
             </select>
           </Field>
 
+          {!isListing && (
+            <div className="rounded-2xl bg-surface p-4 shadow-soft">
+              <PhotoUploader
+                photos={photoUrls}
+                onChange={setPhotoUrls}
+                max={4}
+                label="תמונת שער ותמונות נוספות"
+                hint="התמונה הראשונה תהיה תמונת השער שלכם בחיפוש - הדבר הראשון שלקוחות רואים."
+              />
+              <div className="mt-3 flex items-start gap-2 rounded-xl bg-gold/15 p-3 text-xs text-ink">
+                <span>📸</span>
+                <span>
+                  <strong>איך לצלם תמונת שער טובה:</strong> צלמו לרוחב (אופקי), באור יום טבעי אם אפשר,
+                  מקרוב מספיק שרואים את המוצר/המקום בבירור, ובלי בלגן ברקע. תמונה של המנה, החלל או אתם
+                  בעבודה - עדיפה תמיד על לוגו בלבד.
+                </span>
+              </div>
+            </div>
+          )}
+
           <Field label={isListing ? "פרטים נוספים" : "תיאור קצר (2-3 משפטים)"}>
             <textarea
               value={rawDescription}
@@ -300,6 +338,18 @@ export function NewBusiness() {
             </div>
           )}
 
+          {isListing && !isJobListing && (
+            <div className="rounded-2xl bg-surface p-4 shadow-soft">
+              <PhotoUploader
+                photos={photoUrls}
+                onChange={setPhotoUrls}
+                max={6}
+                label="תמונות הנכס"
+                hint="דירות עם תמונות אמיתיות מקבלות הרבה יותר פניות - צלמו כל חדר, במיוחד סלון ומטבח, באור יום ובלי בלגן."
+              />
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <Field label="טלפון"><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="050-1234567" className="input" /></Field>
             <Field label="וואטסאפ"><input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="972501234567" className="input" /></Field>
@@ -309,6 +359,28 @@ export function NewBusiness() {
           <Field label="מיקום העסק על המפה">
             <LocationPicker lat={lat} lng={lng} onChange={(la, ln) => { setLat(la); setLng(ln); }} />
           </Field>
+
+          {!isListing && (
+            <Field label="הטבה ללקוחות חדשים (אופציונלי)">
+              <input
+                value={offerText}
+                onChange={(e) => setOfferText(e.target.value)}
+                placeholder='לדוגמה: "10% הנחה בביקור הראשון" או "משלוח חינם מעל 100 ש״ח"'
+                className="input"
+              />
+              <p className="mt-1 text-xs text-muted">
+                🎁 עסקים עם הטבה פעילה בולטים יותר בדף שלהם ומושכים לקוחות חדשים - אפשר להוסיף או לעדכן בכל שלב מניהול העסק.
+              </p>
+            </Field>
+          )}
+
+          <div className="flex items-start gap-2 rounded-xl bg-bg p-3 text-xs text-ink">
+            <span>📈</span>
+            <span>
+              <strong>טיפ לדירוג:</strong> ככל שהעסק שלכם יקבל יותר לייקים מלקוחות מרוצים, כך הוא יופיע
+              גבוה יותר בתוצאות החיפוש וההמלצות באזור שלכם.
+            </span>
+          </div>
 
           <label className="flex cursor-pointer items-start gap-2 rounded-xl bg-gold/15 p-3 text-sm text-ink">
             <input
@@ -324,12 +396,12 @@ export function NewBusiness() {
 
           {!draftReady ? (
             <Button fullWidth size="lg" disabled={!canGenerate || generating} onClick={handleGenerate}>
-              {generating ? "ה-AI בונה לכם טיוטה..." : isListing ? "✨ צרו לי את המודעה עם AI" : "✨ צרו לי דף עסק עם AI"}
+              {generating ? "בונים לכם טיוטה ראשונית..." : isListing ? "✨ הכינו לי טיוטה למודעה" : "✨ הכינו לי טיוטה לדף העסק"}
             </Button>
           ) : (
             <div className="space-y-4 rounded-2xl bg-surface p-4 shadow-soft">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-ink">הטיוטה שנוצרה - ניתן לערוך</h3>
+                <h3 className="font-bold text-ink">הטיוטה שלכם - ממתינה לעריכה שלכם</h3>
                 <button onClick={handleGenerate} className="text-xs font-bold text-coral">🔁 יצירה חדשה</button>
               </div>
 
@@ -367,6 +439,9 @@ export function NewBusiness() {
                 <Button fullWidth size="lg" disabled={publishing} onClick={handlePublish}>
                   {publishing ? "מפרסם..." : "🚀 פרסמו עכשיו (חינם)"}
                 </Button>
+              )}
+              {publishError && (
+                <p className="text-center text-xs font-semibold text-red-600">{publishError}</p>
               )}
               <p className="text-center text-xs text-muted">
                 הפרסום הוא באחריותכם - האפליקציה לא בודקת את התוכן לפני עלייתו לאוויר.

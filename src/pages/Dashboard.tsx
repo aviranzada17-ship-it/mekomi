@@ -6,6 +6,7 @@ import { useStories } from "../context/StoriesContext";
 import { respond, proactiveTips, type ChatMessage } from "../lib/aiAssistant";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
+import { PhotoUploader } from "../components/PhotoUploader";
 
 function pseudoWeeklyViews(seed: number) {
   const base = Math.max(10, Math.round(seed / 20));
@@ -48,6 +49,8 @@ export function Dashboard() {
   const [loyaltyGoal, setLoyaltyGoal] = useState("5");
   const [loyaltyReward, setLoyaltyReward] = useState("");
   const [loyaltySaved, setLoyaltySaved] = useState(false);
+  const [offerText, setOfferText] = useState("");
+  const [offerSaved, setOfferSaved] = useState(false);
 
   const weekly = useMemo(
     () => (business ? pseudoWeeklyViews(business.viewCount || 100) : []),
@@ -126,6 +129,18 @@ export function Dashboard() {
   };
 
   const disableLoyalty = () => updateBusiness(business.id, { loyaltyGoal: undefined, loyaltyReward: undefined });
+
+  const saveOffer = () => {
+    if (!offerText.trim()) return;
+    updateBusiness(business.id, { offerText: offerText.trim() });
+    setOfferText("");
+    setOfferSaved(true);
+    setTimeout(() => setOfferSaved(false), 3000);
+  };
+
+  const disableOffer = () => updateBusiness(business.id, { offerText: undefined, offerExpiresAt: undefined });
+
+  const savePhotos = (urls: string[]) => updateBusiness(business.id, { photoUrls: urls });
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 pb-24">
@@ -334,6 +349,42 @@ export function Dashboard() {
             </div>
           )}
           {loyaltySaved && <p className="mt-2 text-xs font-semibold text-success">✅ כרטיס הנאמנות נשמר ופעיל</p>}
+        </div>
+
+        <div className="rounded-2xl bg-surface p-4 shadow-soft">
+          <h2 className="mb-1 font-bold text-ink">🎁 הטבה ללקוחות חדשים</h2>
+          {business.offerText ? (
+            <div>
+              <p className="mb-2 text-sm text-muted">פעיל: "{business.offerText}"</p>
+              <Button size="sm" variant="ghost" onClick={disableOffer}>בטלו את ההטבה</Button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-xs text-muted">
+                עסקים עם הטבה פעילה בולטים יותר בחיפוש ומושכים יותר לקוחות חדשים.
+              </p>
+              <input
+                value={offerText}
+                onChange={(e) => setOfferText(e.target.value)}
+                placeholder='לדוגמה: "10% הנחה בביקור הראשון"'
+                className="input"
+              />
+              <Button size="sm" fullWidth disabled={!offerText.trim()} onClick={saveOffer}>
+                הפעלת ההטבה
+              </Button>
+            </div>
+          )}
+          {offerSaved && <p className="mt-2 text-xs font-semibold text-success">✅ ההטבה פעילה ומוצגת בדף העסק</p>}
+        </div>
+
+        <div className="rounded-2xl bg-surface p-4 shadow-soft">
+          <PhotoUploader
+            photos={business.photoUrls ?? []}
+            onChange={savePhotos}
+            max={6}
+            label="📸 תמונות העסק"
+            hint="התמונה הראשונה היא תמונת השער שמוצגת בחיפוש ובדף העסק."
+          />
         </div>
       </div>
 

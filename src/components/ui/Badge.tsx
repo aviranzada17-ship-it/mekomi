@@ -7,7 +7,7 @@ export function Badge({
   icon,
 }: {
   children: ReactNode;
-  tone?: "success" | "muted" | "coral" | "default" | "dark";
+  tone?: "success" | "muted" | "coral" | "default" | "dark" | "gold";
   icon?: ReactNode;
 }) {
   const tones: Record<string, string> = {
@@ -16,6 +16,7 @@ export function Badge({
     coral: "bg-coral/15 text-coral",
     default: "bg-surface text-ink",
     dark: "bg-black/45 text-white backdrop-blur-sm",
+    gold: "bg-gold text-ink",
   };
   return (
     <span

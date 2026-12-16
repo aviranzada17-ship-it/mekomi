@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useUser } from "../context/UserContext";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useRaffles } from "../context/RafflesContext";
+import { usePropertyRequests } from "../context/PropertyRequestsContext";
 import { BusinessCard } from "../components/BusinessCard";
 import { Button } from "../components/ui/Button";
 import { categoryById } from "../data/categories";
@@ -29,6 +30,7 @@ export function Account() {
   } = useUser();
   const { businesses, myBusinessIds } = useBusinesses();
   const { raffles } = useRaffles();
+  const { myRequests, removeRequest } = usePropertyRequests();
   const [linkCopied, setLinkCopied] = useState(false);
 
   const referralLink = `${window.location.origin}${window.location.pathname}?ref=${referralCode}`;
@@ -46,6 +48,17 @@ export function Account() {
   const nextLevel = LEVELS.find((l) => l.min > points);
   const likedBusinesses = businesses.filter((b) => likedIds.includes(b.id));
   const myBusinesses = businesses.filter((b) => myBusinessIds.includes(b.id));
+
+  const matchesByRequest = myRequests.map((req) => ({
+    request: req,
+    matches: businesses.filter((b) => {
+      if (b.template !== "listing" || b.listingKind !== req.kind) return false;
+      if (req.settlementId && b.settlementId !== req.settlementId) return false;
+      if (req.minRooms !== undefined && (b.listingDetails?.rooms ?? 0) < req.minRooms) return false;
+      if (req.maxPrice !== undefined && b.listingDetails?.price !== undefined && b.listingDetails.price > req.maxPrice) return false;
+      return true;
+    }),
+  }));
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 pb-24">
@@ -177,6 +190,42 @@ export function Account() {
                     {a.maxPrice && ` · עד ₪${a.maxPrice}`}
                   </div>
                   <button onClick={() => removePriceAlert(a.id)} className="text-xs text-muted">הסרה ✕</button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {myRequests.length > 0 && (
+        <section className="mt-6">
+          <h2 className="mb-3 font-display text-lg font-bold text-ink">🏠 חיפוש דירה - הבקשות שלי</h2>
+          <div className="space-y-4">
+            {matchesByRequest.map(({ request, matches }) => {
+              const settlement = settlements.find((s) => s.id === request.settlementId);
+              return (
+                <div key={request.id} className="rounded-2xl bg-surface p-4 shadow-soft">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-sm text-ink">
+                      <strong>{request.kind === "rent" ? "להשכרה" : "לקנייה"}</strong>
+                      {settlement && ` · ${settlement.name}`}
+                      {request.minRooms && ` · ${request.minRooms}+ חדרים`}
+                      {request.maxPrice && ` · עד ₪${request.maxPrice.toLocaleString("he-IL")}`}
+                    </div>
+                    <button onClick={() => removeRequest(request.id)} className="text-xs text-muted">הסרה ✕</button>
+                  </div>
+                  {matches.length === 0 ? (
+                    <p className="mt-2 text-xs text-muted">עדיין אין התאמה - נעדכן אתכם כאן ברגע שתתפרסם דירה מתאימה.</p>
+                  ) : (
+                    <>
+                      <p className="mt-2 text-xs font-semibold text-success">✅ נמצאו {matches.length} התאמות!</p>
+                      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        {matches.map((b) => (
+                          <BusinessCard key={b.id} business={b} />
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               );
             })}

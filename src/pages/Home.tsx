@@ -10,6 +10,7 @@ import { GallerySection } from "../components/GallerySection";
 import { RaffleSection } from "../components/RaffleSection";
 import { WhatsappBanner } from "../components/WhatsappBanner";
 import { FaqAccordion } from "../components/FaqAccordion";
+import { MissionStatement } from "../components/MissionStatement";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/ui/Button";
 import { categories } from "../data/categories";
@@ -182,6 +183,7 @@ export function Home() {
 
       <WhatsappBanner />
       <FaqAccordion />
+      <MissionStatement />
       <Footer />
     </>
   );

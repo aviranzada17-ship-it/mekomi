@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { categoryById } from "../data/categories";
 import { settlementById } from "../data/settlements";
@@ -23,9 +23,15 @@ type Tab = "offer" | "about" | "reviews";
 
 export function BusinessPage() {
   const { id } = useParams();
-  const { getById } = useBusinesses();
+  const { getById, myBusinessIds, recordView } = useBusinesses();
   const business = id ? getById(id) : undefined;
   const [tab, setTab] = useState<Tab>("offer");
+  const isOwnBusiness = !!id && myBusinessIds.includes(id);
+
+  useEffect(() => {
+    if (id && !isOwnBusiness) recordView(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isOwnBusiness]);
 
   if (!business) {
     return (
@@ -40,6 +46,9 @@ export function BusinessPage() {
   const open = isOpenNow(business);
   const offerLabel =
     business.template === "food" ? "תפריט" : business.template === "service" ? "שירותים" : "מוצרים";
+  const hasActiveOffer =
+    !!business.offerText && (!business.offerExpiresAt || new Date(business.offerExpiresAt) > new Date());
+  const coverPhoto = business.photoUrls?.[0] ?? imageForCategory(business.categoryId);
 
   if (business.template === "listing") {
     return <ListingDetailPage business={business} />;
@@ -49,7 +58,7 @@ export function BusinessPage() {
     <div className="pb-24">
       <div className="relative flex h-56 flex-col justify-end p-4 text-white">
         <img
-          src={imageForCategory(business.categoryId)}
+          src={coverPhoto}
           alt={business.name}
           className="absolute inset-0 h-full w-full object-cover"
         />
@@ -64,6 +73,7 @@ export function BusinessPage() {
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <Badge tone={open ? "success" : "muted"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
             <Badge tone="dark">👁 {formatViews(business.viewCount)} צפו</Badge>
+            {hasActiveOffer && <Badge tone="gold">🎁 הטבה</Badge>}
             <LikeButton businessId={business.id} likeCount={business.likeCount} size="sm" />
             <ShareButton text={`תראו את ${business.name} ב"מקומי"`} tone="dark" />
           </div>
@@ -99,19 +109,24 @@ export function BusinessPage() {
       </div>
 
       <div className="mx-auto max-w-5xl px-4">
+        {hasActiveOffer && (
+          <div className="mb-4 flex items-center gap-2 rounded-2xl bg-coral/10 p-4 text-ink">
+            <span className="text-2xl">🎁</span>
+            <div>
+              <div className="text-sm font-bold">הטבה פעילה</div>
+              <div className="text-sm">{business.offerText}</div>
+            </div>
+          </div>
+        )}
+
         <div className="mb-4">
           <LoyaltyCard business={business} />
         </div>
 
         {/* gallery */}
         <div className="flex gap-2 overflow-x-auto pb-2">
-          {business.gallery.map((_, i) => (
-            <img
-              key={i}
-              src={imageForCategory(business.categoryId)}
-              alt=""
-              className="h-20 w-28 shrink-0 rounded-xl object-cover"
-            />
+          {(business.photoUrls?.length ? business.photoUrls : business.gallery.map(() => coverPhoto)).map((url, i) => (
+            <img key={i} src={url} alt="" className="h-20 w-28 shrink-0 rounded-xl object-cover" />
           ))}
         </div>
 
@@ -552,7 +567,7 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
     <div className="pb-24">
       <div className="relative flex h-44 flex-col justify-end p-4 text-white">
         <img
-          src={imageForCategory(business.categoryId)}
+          src={business.photoUrls?.[0] ?? imageForCategory(business.categoryId)}
           alt={business.name}
           className="absolute inset-0 h-full w-full object-cover"
         />
@@ -578,6 +593,14 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
       </div>
 
       <div className="mx-auto max-w-5xl space-y-4 px-4 py-4">
+        {business.photoUrls && business.photoUrls.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {business.photoUrls.map((url, i) => (
+              <img key={i} src={url} alt="" className="h-20 w-28 shrink-0 rounded-xl object-cover" />
+            ))}
+          </div>
+        )}
+
         {d && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {d.price !== undefined && (

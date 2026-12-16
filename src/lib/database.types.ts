@@ -74,6 +74,9 @@ export interface Database {
           premium_until: string | null;
           loyalty_goal: number | null;
           loyalty_reward: string | null;
+          offer_text: string | null;
+          offer_expires_at: string | null;
+          photo_urls: string[];
           created_at: string;
         };
         Insert: Partial<Tables["businesses"]["Row"]> & {
@@ -289,8 +292,31 @@ export interface Database {
         Update: Partial<Tables["business_stories"]["Row"]>;
         Relationships: [];
       };
+      property_requests: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: "rent" | "sale";
+          settlement_id: string | null;
+          min_rooms: number | null;
+          max_price: number | null;
+          note: string;
+          created_at: string;
+        };
+        Insert: Partial<Tables["property_requests"]["Row"]> & {
+          user_id: string;
+          kind: "rent" | "sale";
+        };
+        Update: Partial<Tables["property_requests"]["Row"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      increment_business_view: {
+        Args: { target_id: string };
+        Returns: void;
+      };
+    };
   };
 }

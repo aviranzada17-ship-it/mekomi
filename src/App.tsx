@@ -15,6 +15,7 @@ import { UserProvider } from "./context/UserContext";
 import { RafflesProvider } from "./context/RafflesContext";
 import { StoriesProvider } from "./context/StoriesContext";
 import { CommunityProvider } from "./context/CommunityContext";
+import { PropertyRequestsProvider } from "./context/PropertyRequestsContext";
 import { CommunityBoard } from "./pages/CommunityBoard";
 import { JobsBoard } from "./pages/JobsBoard";
 
@@ -26,24 +27,26 @@ function App() {
           <RafflesProvider>
             <StoriesProvider>
               <CommunityProvider>
-                <CartProvider>
-                  <BrowserRouter>
-                    <Routes>
-                      <Route element={<Layout />}>
-                        <Route index element={<Home />} />
-                        <Route path="search" element={<Search />} />
-                        <Route path="request" element={<RequestService />} />
-                        <Route path="map" element={<MapPage />} />
-                        <Route path="account" element={<Account />} />
-                        <Route path="business/:id" element={<BusinessPage />} />
-                        <Route path="new-business" element={<NewBusiness />} />
-                        <Route path="dashboard" element={<Dashboard />} />
-                        <Route path="community" element={<CommunityBoard />} />
-                        <Route path="jobs" element={<JobsBoard />} />
-                      </Route>
-                    </Routes>
-                  </BrowserRouter>
-                </CartProvider>
+                <PropertyRequestsProvider>
+                  <CartProvider>
+                    <BrowserRouter>
+                      <Routes>
+                        <Route element={<Layout />}>
+                          <Route index element={<Home />} />
+                          <Route path="search" element={<Search />} />
+                          <Route path="request" element={<RequestService />} />
+                          <Route path="map" element={<MapPage />} />
+                          <Route path="account" element={<Account />} />
+                          <Route path="business/:id" element={<BusinessPage />} />
+                          <Route path="new-business" element={<NewBusiness />} />
+                          <Route path="dashboard" element={<Dashboard />} />
+                          <Route path="community" element={<CommunityBoard />} />
+                          <Route path="jobs" element={<JobsBoard />} />
+                        </Route>
+                      </Routes>
+                    </BrowserRouter>
+                  </CartProvider>
+                </PropertyRequestsProvider>
               </CommunityProvider>
             </StoriesProvider>
           </RafflesProvider>

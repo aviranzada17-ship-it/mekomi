@@ -7,6 +7,7 @@ import { settlements } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useUser } from "../context/UserContext";
+import { usePropertyRequests } from "../context/PropertyRequestsContext";
 import { Button } from "../components/ui/Button";
 import clsx from "clsx";
 
@@ -15,10 +16,20 @@ type SortKey = "relevance" | "rating" | "views" | "likes";
 export function Search() {
   const { businesses } = useBusinesses();
   const { addPriceAlert } = useUser();
+  const { addRequest } = usePropertyRequests();
   const [params, setParams] = useSearchParams();
   const [alertOpen, setAlertOpen] = useState(false);
   const [alertMaxPrice, setAlertMaxPrice] = useState("");
   const [alertSaved, setAlertSaved] = useState(false);
+
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestKind, setRequestKind] = useState<"rent" | "sale">("rent");
+  const [requestSettlement, setRequestSettlement] = useState("");
+  const [requestMinRooms, setRequestMinRooms] = useState("");
+  const [requestMaxPrice, setRequestMaxPrice] = useState("");
+  const [requestNote, setRequestNote] = useState("");
+  const [requestSaved, setRequestSaved] = useState(false);
+  const [requestError, setRequestError] = useState("");
 
   const initialCategory = params.get("category") ?? "";
   const initialFilter = params.get("filter") ?? "";
@@ -80,11 +91,111 @@ export function Search() {
     setTimeout(() => setAlertSaved(false), 3000);
   };
 
+  const saveRequest = async () => {
+    setRequestError("");
+    try {
+      await addRequest({
+        kind: requestKind,
+        settlementId: requestSettlement || undefined,
+        minRooms: requestMinRooms ? Number(requestMinRooms) : undefined,
+        maxPrice: requestMaxPrice ? Number(requestMaxPrice) : undefined,
+        note: requestNote.trim(),
+      });
+      setRequestOpen(false);
+      setRequestSettlement("");
+      setRequestMinRooms("");
+      setRequestMaxPrice("");
+      setRequestNote("");
+      setRequestSaved(true);
+      setTimeout(() => setRequestSaved(false), 4000);
+    } catch (e) {
+      setRequestError(e instanceof Error ? e.message : "שמירת הבקשה נכשלה, נסו שוב.");
+    }
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-4 pb-10 pt-6">
       <h1 className="font-display mb-4 text-2xl font-bold text-ink">
         {isRealEstateView && !categoryId ? "דירות להשכרה ולמכירה" : "חיפוש עסקים ושירותים"}
       </h1>
+
+      {isRealEstateView && (
+        <div className="mb-4 rounded-2xl bg-plum/10 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="font-bold text-ink">🔍 מחפשים דירה?</div>
+              <p className="text-sm text-muted">השאירו כאן פרטים על הנכס שאתם מחפשים - נעדכן אתכם באזור האישי כשתהיה התאמה.</p>
+            </div>
+            {!requestOpen && (
+              <Button size="sm" onClick={() => setRequestOpen(true)}>השארת פרטים</Button>
+            )}
+          </div>
+
+          {requestOpen && (
+            <div className="mt-3 space-y-2">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRequestKind("rent")}
+                  className={`input flex-1 text-sm font-semibold ${requestKind === "rent" ? "ring-2 ring-coral" : ""}`}
+                >
+                  להשכרה
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRequestKind("sale")}
+                  className={`input flex-1 text-sm font-semibold ${requestKind === "sale" ? "ring-2 ring-coral" : ""}`}
+                >
+                  לקנייה
+                </button>
+              </div>
+              <select
+                value={requestSettlement}
+                onChange={(e) => setRequestSettlement(e.target.value)}
+                className="input"
+              >
+                <option value="">כל היישובים</option>
+                {settlements.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  value={requestMinRooms}
+                  onChange={(e) => setRequestMinRooms(e.target.value)}
+                  placeholder="מספר חדרים מינימום"
+                  className="input"
+                />
+                <input
+                  type="number"
+                  value={requestMaxPrice}
+                  onChange={(e) => setRequestMaxPrice(e.target.value)}
+                  placeholder="מחיר מקסימלי"
+                  className="input"
+                />
+              </div>
+              <textarea
+                value={requestNote}
+                onChange={(e) => setRequestNote(e.target.value)}
+                placeholder="פרטים נוספים (אופציונלי)..."
+                rows={2}
+                className="input resize-none"
+              />
+              <div className="flex gap-2">
+                <Button size="sm" onClick={saveRequest}>שמירת הבקשה</Button>
+                <button onClick={() => setRequestOpen(false)} className="text-xs text-muted">ביטול</button>
+              </div>
+              {requestError && <p className="text-xs font-semibold text-red-600">{requestError}</p>}
+            </div>
+          )}
+          {requestSaved && (
+            <p className="mt-2 text-xs font-semibold text-success">
+              ✅ הבקשה נשמרה - נעדכן אתכם באזור האישי כשתהיה התאמה
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 rounded-[22px] bg-surface p-4 shadow-soft">
         <input

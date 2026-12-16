@@ -92,6 +92,20 @@ export interface Business {
   premiumUntil?: string; // ISO date; demo subscription expiry for the "מומלץ" upgrade
   loyaltyGoal?: number; // e.g. 5 — number of orders/visits to earn the reward
   loyaltyReward?: string; // e.g. "קפה חינם"
+  offerText?: string; // e.g. "10% הנחה למצטרפים חדשים"
+  offerExpiresAt?: string; // ISO date; offer hides itself once passed
+  photoUrls: string[]; // real uploaded photos (Supabase Storage public URLs)
+}
+
+export interface PropertyRequest {
+  id: string;
+  userId: string;
+  kind: "rent" | "sale";
+  settlementId?: string;
+  minRooms?: number;
+  maxPrice?: number;
+  note: string;
+  createdAt: string;
 }
 
 export interface PriceAlert {

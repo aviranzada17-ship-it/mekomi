@@ -15,6 +15,9 @@ export function BusinessCard({ business }: { business: Business }) {
   const open = isOpenNow(business);
   const isListing = business.template === "listing";
   const [quickView, setQuickView] = useState(false);
+  const hasActiveOffer =
+    !!business.offerText && (!business.offerExpiresAt || new Date(business.offerExpiresAt) > new Date());
+  const coverPhoto = business.photoUrls?.[0] ?? imageForCategory(business.categoryId);
 
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
@@ -29,7 +32,7 @@ export function BusinessCard({ business }: { business: Business }) {
       >
         <div className="relative h-36 w-full">
           <img
-            src={imageForCategory(business.categoryId)}
+            src={coverPhoto}
             alt={business.name}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
@@ -42,6 +45,7 @@ export function BusinessCard({ business }: { business: Business }) {
               <Badge tone="success">מחפש/ת עבודה</Badge>
             )}
             {business.isPremium && <Badge tone="coral">מומלץ</Badge>}
+            {hasActiveOffer && <Badge tone="gold">🎁 הטבה</Badge>}
           </div>
           <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
             <Badge tone="dark">👁 {formatViews(business.viewCount)} צפו</Badge>
@@ -57,6 +61,9 @@ export function BusinessCard({ business }: { business: Business }) {
 
         <div className="flex items-center justify-between gap-2 p-3">
           <div className="min-w-0 flex-1">
+            {hasActiveOffer && (
+              <p className="mb-1 truncate text-xs font-bold text-coral">🎁 {business.offerText}</p>
+            )}
             <p className="truncate text-sm text-muted">{business.shortDescription}</p>
             {!isListing && business.rating > 0 && (
               <div className="mt-1 flex items-center gap-1 text-sm font-semibold text-ink">
