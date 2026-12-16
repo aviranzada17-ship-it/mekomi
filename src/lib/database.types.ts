@@ -77,6 +77,7 @@ export interface Database {
           offer_text: string | null;
           offer_expires_at: string | null;
           photo_urls: string[];
+          ad_featured_until: string | null;
           created_at: string;
         };
         Insert: Partial<Tables["businesses"]["Row"]> & {

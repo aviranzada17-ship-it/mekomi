@@ -97,6 +97,7 @@ function mapRow(row: Record<string, unknown>): Business {
     offerText: (row.offer_text as string) ?? undefined,
     offerExpiresAt: (row.offer_expires_at as string) ?? undefined,
     photoUrls: (row.photo_urls as string[]) ?? [],
+    adFeaturedUntil: (row.ad_featured_until as string) ?? undefined,
   };
 }
 
@@ -131,6 +132,7 @@ function toRow(patch: Partial<Business>): Record<string, unknown> {
   if ("loyaltyReward" in patch) row.loyalty_reward = patch.loyaltyReward ?? null;
   if ("offerText" in patch) row.offer_text = patch.offerText ?? null;
   if ("offerExpiresAt" in patch) row.offer_expires_at = patch.offerExpiresAt ?? null;
+  if ("adFeaturedUntil" in patch) row.ad_featured_until = patch.adFeaturedUntil ?? null;
   return row;
 }
 

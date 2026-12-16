@@ -95,6 +95,7 @@ export interface Business {
   offerText?: string; // e.g. "10% הנחה למצטרפים חדשים"
   offerExpiresAt?: string; // ISO date; offer hides itself once passed
   photoUrls: string[]; // real uploaded photos (Supabase Storage public URLs)
+  adFeaturedUntil?: string; // ISO date; active paid home-page carousel placement
 }
 
 export interface PropertyRequest {

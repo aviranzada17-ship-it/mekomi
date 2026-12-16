@@ -17,6 +17,7 @@ function pseudoWeeklyViews(seed: number) {
 }
 
 const STORY_EMOJIS = ["🍞", "☕", "🔥", "🎉", "✨", "🛍️", "📦", "⏰"];
+const MAX_AD_SLOTS = 8;
 
 export function Dashboard() {
   const { businesses, myBusinessIds, updateBusiness } = useBusinesses();
@@ -73,6 +74,15 @@ export function Dashboard() {
     ? new Date(business.premiumUntil).toLocaleDateString("he-IL", { day: "numeric", month: "long" })
     : null;
   const activeStory = storyForBusiness(business.id);
+  const now = Date.now();
+  const isAdActive = !!business.adFeaturedUntil && new Date(business.adFeaturedUntil).getTime() > now;
+  const adUntilLabel = isAdActive
+    ? new Date(business.adFeaturedUntil!).toLocaleDateString("he-IL", { day: "numeric", month: "long" })
+    : null;
+  const activeAdSlots = businesses.filter(
+    (b) => b.adFeaturedUntil && new Date(b.adFeaturedUntil).getTime() > now
+  ).length;
+  const adSlotsAvailable = isAdActive || activeAdSlots < MAX_AD_SLOTS;
 
   const send = () => {
     if (!input.trim()) return;
@@ -95,6 +105,14 @@ export function Dashboard() {
   };
 
   const cancelPremium = () => updateBusiness(business.id, { isPremium: false, premiumUntil: undefined });
+
+  const claimAdSlot = () => {
+    const until = new Date();
+    until.setDate(until.getDate() + 30);
+    updateBusiness(business.id, { adFeaturedUntil: until.toISOString() });
+  };
+
+  const cancelAdSlot = () => updateBusiness(business.id, { adFeaturedUntil: undefined });
 
   const confirmRaffleLaunch = () => {
     const deadline = new Date();
@@ -375,6 +393,35 @@ export function Dashboard() {
             </div>
           )}
           {offerSaved && <p className="mt-2 text-xs font-semibold text-success">✅ ההטבה פעילה ומוצגת בדף העסק</p>}
+        </div>
+
+        <div className="rounded-2xl bg-surface p-4 shadow-soft">
+          <h2 className="mb-1 font-bold text-ink">📣 קרוסלת פרסום בעמוד הבית</h2>
+          {isAdActive ? (
+            <div>
+              <p className="mb-2 text-sm text-muted">
+                מוצגים כרגע בקרוסלה בעמוד הבית עם ההטבה שלכם, עד {adUntilLabel}.
+              </p>
+              <Button size="sm" variant="ghost" onClick={cancelAdSlot}>הסירו מהקרוסלה</Button>
+            </div>
+          ) : !business.offerText ? (
+            <p className="text-xs text-muted">
+              כדי לפרסם כאן, קודם הגדירו למעלה הטבה ללקוחות חדשים - הקרוסלה מציגה בדיוק אותה.
+            </p>
+          ) : !adSlotsAvailable ? (
+            <p className="text-xs text-muted">
+              כל המקומות בקרוסלה תפוסים כרגע ({MAX_AD_SLOTS} מתוך {MAX_AD_SLOTS}) - נעדכן כשיתפנה מקום.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-xs text-muted">
+                השקופית שלכם תוביל ישירות לדף העסק עם ההטבה "{business.offerText}" מוצגת עליה.
+                בחינם במבצע ההשקה ל-30 יום - מספר המקומות מוגבל, מי שתופס תופס
+                ({activeAdSlots}/{MAX_AD_SLOTS} תפוסים).
+              </p>
+              <Button size="sm" fullWidth onClick={claimAdSlot}>קבלו מקום בקרוסלה בחינם</Button>
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl bg-surface p-4 shadow-soft">
