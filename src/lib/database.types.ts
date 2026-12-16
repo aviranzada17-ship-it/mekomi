@@ -78,6 +78,8 @@ export interface Database {
           offer_expires_at: string | null;
           photo_urls: string[];
           ad_featured_until: string | null;
+          ad_title: string | null;
+          ad_media_url: string | null;
           created_at: string;
         };
         Insert: Partial<Tables["businesses"]["Row"]> & {

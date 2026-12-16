@@ -7,6 +7,7 @@ import { respond, proactiveTips, type ChatMessage } from "../lib/aiAssistant";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { PhotoUploader } from "../components/PhotoUploader";
+import { AdMediaUploader } from "../components/AdMediaUploader";
 
 function pseudoWeeklyViews(seed: number) {
   const base = Math.max(10, Math.round(seed / 20));
@@ -52,6 +53,9 @@ export function Dashboard() {
   const [loyaltySaved, setLoyaltySaved] = useState(false);
   const [offerText, setOfferText] = useState("");
   const [offerSaved, setOfferSaved] = useState(false);
+  const [adMode, setAdMode] = useState<"quick" | "custom" | null>(null);
+  const [adTitleDraft, setAdTitleDraft] = useState("");
+  const [adMediaDraft, setAdMediaDraft] = useState<string | undefined>(undefined);
 
   const weekly = useMemo(
     () => (business ? pseudoWeeklyViews(business.viewCount || 100) : []),
@@ -77,7 +81,7 @@ export function Dashboard() {
   const now = Date.now();
   const isAdActive = !!business.adFeaturedUntil && new Date(business.adFeaturedUntil).getTime() > now;
   const adUntilLabel = isAdActive
-    ? new Date(business.adFeaturedUntil!).toLocaleDateString("he-IL", { day: "numeric", month: "long" })
+    ? new Date(business.adFeaturedUntil!).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })
     : null;
   const activeAdSlots = businesses.filter(
     (b) => b.adFeaturedUntil && new Date(b.adFeaturedUntil).getTime() > now
@@ -106,13 +110,29 @@ export function Dashboard() {
 
   const cancelPremium = () => updateBusiness(business.id, { isPremium: false, premiumUntil: undefined });
 
-  const claimAdSlot = () => {
+  const claimQuickAd = () => {
     const until = new Date();
-    until.setDate(until.getDate() + 30);
-    updateBusiness(business.id, { adFeaturedUntil: until.toISOString() });
+    until.setHours(until.getHours() + 24);
+    updateBusiness(business.id, { adFeaturedUntil: until.toISOString(), adTitle: undefined, adMediaUrl: undefined });
+    setAdMode(null);
   };
 
-  const cancelAdSlot = () => updateBusiness(business.id, { adFeaturedUntil: undefined });
+  const claimCustomAd = () => {
+    if (!adTitleDraft.trim()) return;
+    const until = new Date();
+    until.setHours(until.getHours() + 24);
+    updateBusiness(business.id, {
+      adFeaturedUntil: until.toISOString(),
+      adTitle: adTitleDraft.trim(),
+      adMediaUrl: adMediaDraft,
+    });
+    setAdMode(null);
+    setAdTitleDraft("");
+    setAdMediaDraft(undefined);
+  };
+
+  const cancelAdSlot = () =>
+    updateBusiness(business.id, { adFeaturedUntil: undefined, adTitle: undefined, adMediaUrl: undefined });
 
   const confirmRaffleLaunch = () => {
     const deadline = new Date();
@@ -400,26 +420,49 @@ export function Dashboard() {
           {isAdActive ? (
             <div>
               <p className="mb-2 text-sm text-muted">
-                מוצגים כרגע בקרוסלה בעמוד הבית עם ההטבה שלכם, עד {adUntilLabel}.
+                מוצגים כרגע בקרוסלה בעמוד הבית{business.adTitle ? "" : " עם פרטי העסק שלכם"}, עד השעה {adUntilLabel}.
               </p>
               <Button size="sm" variant="ghost" onClick={cancelAdSlot}>הסירו מהקרוסלה</Button>
             </div>
-          ) : !business.offerText ? (
-            <p className="text-xs text-muted">
-              כדי לפרסם כאן, קודם הגדירו למעלה הטבה ללקוחות חדשים - הקרוסלה מציגה בדיוק אותה.
-            </p>
           ) : !adSlotsAvailable ? (
             <p className="text-xs text-muted">
-              כל המקומות בקרוסלה תפוסים כרגע ({MAX_AD_SLOTS} מתוך {MAX_AD_SLOTS}) - נעדכן כשיתפנה מקום.
+              כל המקומות בקרוסלה תפוסים כרגע ({MAX_AD_SLOTS} מתוך {MAX_AD_SLOTS}) - כל שקופית מתפנה אחרי 24 שעות, נסו שוב בקרוב.
             </p>
+          ) : adMode === null ? (
+            <div className="space-y-2">
+              <p className="text-xs text-muted">
+                בחינם במבצע ההשקה, לכל שקופית 24 שעות ואז היא מתפנה לעסק הבא - מספר המקומות מוגבל, מי שתופס תופס
+                ({activeAdSlots}/{MAX_AD_SLOTS} תפוסים). אפשר לפרסם מה שבא לכם, כולל רילס.
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" fullWidth onClick={claimQuickAd}>
+                  פרסום מהיר (פרטי העסק שלי)
+                </Button>
+                <Button size="sm" variant="ghost" fullWidth onClick={() => setAdMode("custom")}>
+                  פרסומת מותאמת אישית
+                </Button>
+              </div>
+            </div>
           ) : (
             <div className="space-y-2">
               <p className="text-xs text-muted">
-                השקופית שלכם תוביל ישירות לדף העסק עם ההטבה "{business.offerText}" מוצגת עליה.
-                בחינם במבצע ההשקה ל-30 יום - מספר המקומות מוגבל, מי שתופס תופס
-                ({activeAdSlots}/{MAX_AD_SLOTS} תפוסים).
+                כתבו כל מה שתרצו לפרסם, והוסיפו תמונה או רילס - זה יוצג 24 שעות בעמוד הבית.
               </p>
-              <Button size="sm" fullWidth onClick={claimAdSlot}>קבלו מקום בקרוסלה בחינם</Button>
+              <input
+                value={adTitleDraft}
+                onChange={(e) => setAdTitleDraft(e.target.value)}
+                placeholder='לדוגמה: "מבצע מטורף היום בלבד!"'
+                className="w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm"
+              />
+              <AdMediaUploader mediaUrl={adMediaDraft} onChange={setAdMediaDraft} />
+              <div className="flex gap-2">
+                <Button size="sm" fullWidth disabled={!adTitleDraft.trim()} onClick={claimCustomAd}>
+                  פרסמו בקרוסלה
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setAdMode(null)}>
+                  ביטול
+                </Button>
+              </div>
             </div>
           )}
         </div>
