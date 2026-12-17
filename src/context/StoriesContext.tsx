@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabaseClient";
+import { useSession } from "./SessionContext";
 import type { BusinessStory } from "../types";
 
 const STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -23,9 +24,13 @@ function mapRow(row: Record<string, unknown>): BusinessStory {
 }
 
 export function StoriesProvider({ children }: { children: ReactNode }) {
+  const { ready } = useSession();
   const [stories, setStories] = useState<BusinessStory[]>([]);
 
   useEffect(() => {
+    // Wait for the (anonymous) session to be established first - querying before
+    // the client has a resolved auth context can silently come back empty.
+    if (!ready) return;
     const since = new Date(Date.now() - STORY_LIFETIME_MS).toISOString();
     supabase
       .from("business_stories")
@@ -39,7 +44,7 @@ export function StoriesProvider({ children }: { children: ReactNode }) {
         }
         setStories((data ?? []).map((row) => mapRow(row as Record<string, unknown>)));
       });
-  }, []);
+  }, [ready]);
 
   const activeStories = stories.filter(
     (s) => Date.now() - new Date(s.createdAt).getTime() < STORY_LIFETIME_MS

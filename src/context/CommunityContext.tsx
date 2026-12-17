@@ -25,10 +25,13 @@ function mapRow(row: Record<string, unknown>): CommunityPost {
 }
 
 export function CommunityProvider({ children }: { children: ReactNode }) {
-  const { userId } = useSession();
+  const { userId, ready } = useSession();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
 
   useEffect(() => {
+    // Wait for the (anonymous) session to be established first - querying before
+    // the client has a resolved auth context can silently come back empty.
+    if (!ready) return;
     supabase
       .from("community_posts")
       .select("*")
@@ -40,7 +43,7 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
         }
         setPosts((data ?? []).map((row) => mapRow(row as Record<string, unknown>)));
       });
-  }, []);
+  }, [ready]);
 
   const addPost = (post: Omit<CommunityPost, "id" | "createdAt">) => {
     if (!userId) return;

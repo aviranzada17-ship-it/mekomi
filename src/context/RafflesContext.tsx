@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabaseClient";
+import { useSession } from "./SessionContext";
 import type { Raffle } from "../data/raffles";
 
 interface RafflesContextValue {
@@ -24,9 +25,13 @@ function mapRow(row: Record<string, unknown>): Raffle {
 }
 
 export function RafflesProvider({ children }: { children: ReactNode }) {
+  const { ready } = useSession();
   const [raffles, setRaffles] = useState<Raffle[]>([]);
 
   useEffect(() => {
+    // Wait for the (anonymous) session to be established first - querying before
+    // the client has a resolved auth context can silently come back empty.
+    if (!ready) return;
     supabase
       .from("raffles")
       .select("*")
@@ -38,7 +43,7 @@ export function RafflesProvider({ children }: { children: ReactNode }) {
         }
         setRaffles((data ?? []).map((row) => mapRow(row as Record<string, unknown>)));
       });
-  }, []);
+  }, [ready]);
 
   const activeRaffles = raffles.filter((r) => new Date(r.deadline).getTime() >= Date.now());
 

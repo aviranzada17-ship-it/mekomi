@@ -143,7 +143,7 @@ function toRow(patch: Partial<Business>): Record<string, unknown> {
 }
 
 export function BusinessesProvider({ children }: { children: ReactNode }) {
-  const { userId } = useSession();
+  const { userId, ready } = useSession();
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -161,9 +161,11 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    // Wait for the (anonymous) session to be established first - querying before
+    // the client has a resolved auth context can silently come back empty.
+    if (!ready) return;
     loadAll().finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
 
   const getById = (id: string) => businesses.find((b) => b.id === id);
 
