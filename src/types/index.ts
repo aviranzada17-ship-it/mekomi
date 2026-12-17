@@ -64,6 +64,7 @@ export interface Business {
   categoryId: string;
   template: BusinessTemplate;
   settlementId: string;
+  settlementName?: string; // only set for a settlement typed by hand, not from the fixed list
   shortDescription: string;
   description: string;
   phone: string;

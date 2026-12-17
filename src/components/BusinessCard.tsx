@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Business } from "../types";
 import { categoryById } from "../data/categories";
-import { settlementById } from "../data/settlements";
+import { settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
 import { imageForCategory } from "../lib/categoryImages";
 import { formatViews, telLink, wazeLink, whatsappLink } from "../lib/format";
@@ -11,7 +11,7 @@ import { QuickViewSheet } from "./QuickViewSheet";
 
 export function BusinessCard({ business }: { business: Business }) {
   const category = categoryById(business.categoryId);
-  const settlement = settlementById(business.settlementId);
+  const settlementName = settlementLabel(business);
   const open = isOpenNow(business);
   const isListing = business.template === "listing";
   const [quickView, setQuickView] = useState(false);
@@ -54,7 +54,7 @@ export function BusinessCard({ business }: { business: Business }) {
           <div className="absolute bottom-3 right-3 text-white">
             <div className="text-lg font-bold leading-tight drop-shadow">{business.name}</div>
             <div className="text-xs opacity-90">
-              {category?.name} · {settlement?.name}
+              {category?.name} · {settlementName}
             </div>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { categoryById } from "../data/categories";
-import { settlementById } from "../data/settlements";
+import { settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useCart } from "../context/CartContext";
@@ -42,7 +42,7 @@ export function BusinessPage() {
   }
 
   const category = categoryById(business.categoryId);
-  const settlement = settlementById(business.settlementId);
+  const settlementName = settlementLabel(business);
   const open = isOpenNow(business);
   const offerLabel =
     business.template === "food" ? "תפריט" : business.template === "service" ? "שירותים" : "מוצרים";
@@ -81,7 +81,7 @@ export function BusinessPage() {
           <div className="flex items-center gap-2 text-sm opacity-90">
             <span>{category?.name}</span>
             <span>·</span>
-            <span>{settlement?.name}</span>
+            <span>{settlementName}</span>
             {business.rating > 0 && (
               <>
                 <span>·</span>
@@ -175,7 +175,7 @@ export function BusinessPage() {
               </div>
               <div className="rounded-xl bg-surface p-4 text-sm shadow-soft">
                 <div className="font-bold text-ink">כתובת</div>
-                <p className="mt-1 text-muted">{business.address}, {settlement?.name}</p>
+                <p className="mt-1 text-muted">{business.address}, {settlementName}</p>
               </div>
             </div>
           )}
@@ -554,7 +554,7 @@ function FoodCartBar({ businessId, businessName }: { businessId: string; busines
 
 function ListingDetailPage({ business }: { business: ReturnType<typeof useBusinesses>["businesses"][number] }) {
   const category = categoryById(business.categoryId);
-  const settlement = settlementById(business.settlementId);
+  const settlementName = settlementLabel(business);
   const { addLead } = useBusinesses();
   const { isJobSaved, toggleSaveJob } = useUser();
   const d = business.listingDetails;
@@ -588,7 +588,7 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
         <div className="relative z-10">
           <Badge tone="dark">{category?.name}</Badge>
           <h1 className="font-display mt-1 text-xl font-bold">{business.name}</h1>
-          <div className="text-sm opacity-90">{settlement?.name}</div>
+          <div className="text-sm opacity-90">{settlementName}</div>
         </div>
       </div>
 

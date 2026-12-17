@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useUser } from "../context/UserContext";
-import { settlements, settlementById } from "../data/settlements";
+import { settlements, settlementLabel } from "../data/settlements";
 import { telLink, whatsappLink } from "../lib/format";
 import { Button } from "../components/ui/Button";
 import { Footer } from "../components/Footer";
@@ -112,7 +112,7 @@ export function JobsBoard() {
           </div>
         ) : (
           jobs.map((b) => {
-            const settlement = settlementById(b.settlementId);
+            const settlementName = settlementLabel(b);
             const d = b.listingDetails;
             const saved = isJobSaved(b.id);
             return (
@@ -123,7 +123,7 @@ export function JobsBoard() {
                       {b.name}
                     </Link>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                      <span>{settlement?.name}</span>
+                      <span>{settlementName}</span>
                       {d?.employmentType && <span>· {d.employmentType}</span>}
                       {d?.price !== undefined && <span>· {d.price.toLocaleString("he-IL")} ₪</span>}
                       {(b.leadCount ?? 0) > 0 && <span>· {b.leadCount} פניות</span>}

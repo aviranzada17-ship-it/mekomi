@@ -100,6 +100,7 @@ function mapRow(row: Record<string, unknown>): Business {
     adFeaturedUntil: (row.ad_featured_until as string) ?? undefined,
     adTitle: (row.ad_title as string) ?? undefined,
     adMediaUrl: (row.ad_media_url as string) ?? undefined,
+    settlementName: (row.settlement_name as string) ?? undefined,
   };
 }
 
@@ -137,6 +138,7 @@ function toRow(patch: Partial<Business>): Record<string, unknown> {
   if ("adFeaturedUntil" in patch) row.ad_featured_until = patch.adFeaturedUntil ?? null;
   if ("adTitle" in patch) row.ad_title = patch.adTitle ?? null;
   if ("adMediaUrl" in patch) row.ad_media_url = patch.adMediaUrl ?? null;
+  if ("settlementName" in patch) row.settlement_name = patch.settlementName ?? null;
   return row;
 }
 

@@ -4,7 +4,7 @@ import L from "leaflet";
 import { useNavigate } from "react-router-dom";
 import { useBusinesses } from "../context/BusinessesContext";
 import { categories, categoryById } from "../data/categories";
-import { settlementById } from "../data/settlements";
+import { settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
 import { imageForCategory } from "../lib/categoryImages";
 import { haversineKm, formatDistance, DEFAULT_CENTER } from "../lib/geo";
@@ -128,7 +128,7 @@ export function MapPage() {
           )}
           {list.map((b) => {
             const category = categoryById(b.categoryId);
-            const settlement = settlementById(b.settlementId);
+            const settlementName = settlementLabel(b);
             return (
               <Marker key={b.id} position={[b.lat, b.lng]} icon={makeIcon(b.isPremium, isOpenNow(b))}>
                 <Popup>
@@ -140,7 +140,7 @@ export function MapPage() {
                     />
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{b.name}</div>
                     <div style={{ fontSize: 12, color: "#6F6A5E" }}>
-                      {category?.name} · {settlement?.name}
+                      {category?.name} · {settlementName}
                     </div>
                     <div style={{ fontSize: 12, marginTop: 4 }}>
                       {isOpenNow(b) ? "🟢 פתוח עכשיו" : "⚪ סגור כעת"}

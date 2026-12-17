@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useBusinesses } from "../context/BusinessesContext";
 import { categories, categoryById } from "../data/categories";
-import { settlements, settlementById } from "../data/settlements";
+import { settlements, settlementById, settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
 import { imageForCategory } from "../lib/categoryImages";
 import { haversineKm, formatDistance } from "../lib/geo";
@@ -152,7 +152,7 @@ export function RequestService() {
               <div className="space-y-3">
                 {matches.map(({ b, distance }) => {
                   const category = categoryById(b.categoryId);
-                  const settlement = settlementById(b.settlementId);
+                  const settlementName = settlementLabel(b);
                   const open = isOpenNow(b);
                   return (
                     <div key={b.id} className="flex gap-3 rounded-2xl bg-surface p-3 shadow-soft">
@@ -169,7 +169,7 @@ export function RequestService() {
                           <LikeButton businessId={b.id} likeCount={b.likeCount} size="sm" />
                         </div>
                         <div className="text-xs text-muted">
-                          {category?.name} · {settlement?.name} · {formatDistance(distance)} מכם
+                          {category?.name} · {settlementName} · {formatDistance(distance)} מכם
                         </div>
                         <div className="mt-1 flex items-center gap-2 text-xs">
                           <span className={open ? "font-semibold text-success" : "text-muted"}>

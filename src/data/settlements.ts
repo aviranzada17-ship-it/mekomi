@@ -1,4 +1,4 @@
-import type { Settlement } from "../types";
+import type { Business, Settlement } from "../types";
 
 export const settlements: Settlement[] = [
   { id: "shilo", name: "שילה", region: "גוש שילה", lat: 32.0558, lng: 35.2886 },
@@ -36,3 +36,10 @@ export const settlements: Settlement[] = [
 
 export const settlementById = (id: string) =>
   settlements.find((s) => s.id === id);
+
+export const OTHER_SETTLEMENT_ID = "other";
+
+// A business can be in a settlement outside our fixed list (settlementName is
+// set when that happens) - this is the name to show for it either way.
+export const settlementLabel = (business: Pick<Business, "settlementId" | "settlementName">) =>
+  settlementById(business.settlementId)?.name ?? business.settlementName ?? "";

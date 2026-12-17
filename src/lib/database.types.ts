@@ -80,6 +80,7 @@ export interface Database {
           ad_featured_until: string | null;
           ad_title: string | null;
           ad_media_url: string | null;
+          settlement_name: string | null;
           created_at: string;
         };
         Insert: Partial<Tables["businesses"]["Row"]> & {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { categories } from "../data/categories";
-import { settlements, settlementById } from "../data/settlements";
+import { settlements, settlementById, OTHER_SETTLEMENT_ID } from "../data/settlements";
 import { standardHours } from "../data/businesses";
 import { useBusinesses } from "../context/BusinessesContext";
 import { generateAiDraft, newBusinessId } from "../lib/aiAgent";
@@ -21,6 +21,8 @@ export function NewBusiness() {
     categories.find((c) => c.id === params.get("category"))?.id ?? categories[0].id
   );
   const [settlementId, setSettlementId] = useState(settlements[0].id);
+  const [customSettlementName, setCustomSettlementName] = useState("");
+  const isOtherSettlement = settlementId === OTHER_SETTLEMENT_ID;
   const [rawDescription, setRawDescription] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -48,6 +50,18 @@ export function NewBusiness() {
     }
   };
 
+  const slugify = (s: string) =>
+    s
+      .trim()
+      .toLowerCase()
+      .replace(/[^֐-׿a-z0-9\s]/g, "")
+      .replace(/\s+/g, "-");
+
+  const effectiveSettlementId = isOtherSettlement
+    ? `custom-${slugify(customSettlementName) || "yishuv"}`
+    : settlementId;
+  const effectiveSettlementName = isOtherSettlement ? customSettlementName.trim() : undefined;
+
   const [generating, setGenerating] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [description, setDescription] = useState("");
@@ -61,7 +75,10 @@ export function NewBusiness() {
   const category = categories.find((c) => c.id === categoryId)!;
   const isListing = category.template === "listing";
   const isJobListing = category.listingKind === "job";
-  const canGenerate = name.trim().length > 1 && (isListing || rawDescription.trim().length > 5);
+  const canGenerate =
+    name.trim().length > 1 &&
+    (isListing || rawDescription.trim().length > 5) &&
+    (!isOtherSettlement || customSettlementName.trim().length > 1);
 
   const listingDetails = useMemo(() => {
     if (!isListing) return undefined;
@@ -84,12 +101,13 @@ export function NewBusiness() {
       name: name || "שם העסק שלכם",
       categoryId,
       template: category.template,
-      settlementId,
+      settlementId: effectiveSettlementId,
+      settlementName: effectiveSettlementName,
       shortDescription: rawDescription || "כאן תופיע תקציר קצר של העסק",
       description: description || "כאן תופיע התקציר המלא שה-AI יבנה עבורכם",
       phone: phone || "050-0000000",
       whatsapp: whatsapp || "972500000000",
-      address: address || settlements.find((s) => s.id === settlementId)?.name || "",
+      address: address || effectiveSettlementName || settlements.find((s) => s.id === settlementId)?.name || "",
       lat,
       lng,
       rating: 0,
@@ -116,6 +134,8 @@ export function NewBusiness() {
       name,
       categoryId,
       settlementId,
+      effectiveSettlementId,
+      effectiveSettlementName,
       rawDescription,
       description,
       phone,
@@ -137,7 +157,13 @@ export function NewBusiness() {
   const handleGenerate = () => {
     setGenerating(true);
     setTimeout(() => {
-      const draft = generateAiDraft({ name, categoryId, settlementId, shortDescription: rawDescription });
+      const draft = generateAiDraft({
+        name,
+        categoryId,
+        settlementId: effectiveSettlementId,
+        shortDescription: rawDescription,
+        settlementName: effectiveSettlementName,
+      });
       setDescription(draft.description);
       setMenu(draft.menu ?? []);
       setServices(draft.services ?? []);
@@ -268,7 +294,16 @@ export function NewBusiness() {
               {settlements.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
+              <option value={OTHER_SETTLEMENT_ID}>היישוב שלי לא ברשימה...</option>
             </select>
+            {isOtherSettlement && (
+              <input
+                value={customSettlementName}
+                onChange={(e) => setCustomSettlementName(e.target.value)}
+                placeholder='שם היישוב שלכם, לדוגמה: "מצפה יריחו"'
+                className="input mt-2"
+              />
+            )}
           </Field>
 
           {!isListing && (
@@ -357,6 +392,11 @@ export function NewBusiness() {
           <Field label="כתובת"><input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="רחוב ומספר / תיאור מיקום" className="input" /></Field>
 
           <Field label="מיקום העסק על המפה">
+            {isOtherSettlement && (
+              <p className="mb-2 text-xs text-muted">
+                גררו את הסיכה למיקום המדויק של העסק שלכם - היישוב שלכם עוד לא ברשימה שלנו אז המפה פותחת במיקום כללי.
+              </p>
+            )}
             <LocationPicker lat={lat} lng={lng} onChange={(la, ln) => { setLat(la); setLng(ln); }} />
           </Field>
 

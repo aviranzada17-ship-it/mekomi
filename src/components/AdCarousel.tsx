@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { categories, categoryById } from "../data/categories";
-import { settlementById } from "../data/settlements";
+import { settlementLabel } from "../data/settlements";
 import { imageForCategory } from "../lib/categoryImages";
 import { useBusinesses } from "../context/BusinessesContext";
 import { isVideoUrl } from "./AdMediaUploader";
@@ -73,14 +73,13 @@ function SlideFrame({
 // title + image/reel they wrote themselves. Every slide links to their page.
 function AdSlide({ business }: { business: Business }) {
   const category = categoryById(business.categoryId);
-  const settlement = settlementById(business.settlementId);
   const mediaUrl = business.adMediaUrl ?? business.photoUrls?.[0] ?? imageForCategory(business.categoryId);
   const title = business.adTitle ?? business.name;
   const subtitle = business.adTitle
     ? business.name
     : business.offerText
       ? `🎁 ${business.offerText}`
-      : `${category?.name ?? ""} · ${settlement?.name ?? ""}`;
+      : `${category?.name ?? ""} · ${settlementLabel(business)}`;
   return (
     <SlideFrame
       to={`/business/${business.id}`}

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Business } from "../types";
 import { categoryById } from "../data/categories";
-import { settlementById } from "../data/settlements";
+import { settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
 import { imageForCategory } from "../lib/categoryImages";
 import { formatViews, dayName, telLink, wazeLink, whatsappLink } from "../lib/format";
@@ -19,7 +19,7 @@ export function QuickViewSheet({
 }) {
   const navigate = useNavigate();
   const category = categoryById(business.categoryId);
-  const settlement = settlementById(business.settlementId);
+  const settlementName = settlementLabel(business);
   const open = isOpenNow(business);
   const isListing = business.template === "listing";
   const today = new Date().getDay();
@@ -65,7 +65,7 @@ export function QuickViewSheet({
           <div className="absolute bottom-3 right-3 text-white">
             <div className="text-xl font-bold leading-tight drop-shadow">{business.name}</div>
             <div className="text-xs opacity-90">
-              {category?.name} · {settlement?.name}
+              {category?.name} · {settlementName}
             </div>
           </div>
         </div>

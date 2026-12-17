@@ -39,7 +39,8 @@ export function generateAiDescription(
   name: string,
   categoryId: string,
   settlementId: string,
-  shortDescription: string
+  shortDescription: string,
+  settlementName?: string
 ): string {
   const category = categoryById(categoryId);
   const settlement = settlementById(settlementId);
@@ -47,7 +48,7 @@ export function generateAiDescription(
 
   const opener = pick(openers, seed)
     .replace("{name}", name)
-    .replace("{settlement}", settlement?.name ?? "האזור")
+    .replace("{settlement}", settlement?.name ?? settlementName ?? "האזור")
     .replace("{category}", category?.name ?? "שירות");
 
   const closer = pick(closers, seed + 1);
@@ -87,6 +88,7 @@ export function generateAiDraft(input: {
   categoryId: string;
   settlementId: string;
   shortDescription: string;
+  settlementName?: string;
 }): AiDraft {
   const category = categoryById(input.categoryId);
   const template: BusinessTemplate = category?.template ?? "service";
@@ -94,7 +96,8 @@ export function generateAiDraft(input: {
     input.name,
     input.categoryId,
     input.settlementId,
-    input.shortDescription
+    input.shortDescription,
+    input.settlementName
   );
 
   if (template === "food") return { description, menu: buildMenu(category?.name ?? "") };
