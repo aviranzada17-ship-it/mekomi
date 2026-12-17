@@ -1,4 +1,4 @@
-const CACHE_NAME = "mekomi-v1";
+const CACHE_NAME = "mekomi-v2";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -17,7 +17,10 @@ self.addEventListener("activate", (event) => {
 });
 
 // Network-first for navigations (so content stays fresh online), falling back
-// to the cached app shell when offline. Cache-first for static assets.
+// to the cached app shell when offline. Cache-first for same-origin static
+// assets. Cross-origin requests (Supabase data, etc.) always go to the
+// network - caching those would freeze live data at whatever it was the
+// first time the request happened to be made.
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -26,6 +29,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request).catch(() => caches.match("/").then((res) => res || caches.match(request)))
     );
+    return;
+  }
+
+  if (new URL(request.url).origin !== self.location.origin) {
     return;
   }
 
