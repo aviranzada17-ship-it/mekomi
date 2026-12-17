@@ -148,12 +148,10 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadAll = async () => {
-    const { data, error, status, statusText } = await supabase
+    const { data, error } = await supabase
       .from("businesses")
       .select(SELECT)
       .order("created_at", { ascending: false });
-    // eslint-disable-next-line no-console
-    console.log("[diag] businesses load", { status, statusText, error, count: data?.length });
     if (error) {
       // eslint-disable-next-line no-console
       console.error("Failed to load businesses:", error.message);
