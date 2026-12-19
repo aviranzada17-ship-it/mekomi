@@ -296,6 +296,15 @@ export interface Database {
         Update: Partial<Tables["business_stories"]["Row"]>;
         Relationships: [];
       };
+      business_posts: {
+        Row: { id: string; business_id: string; text: string; image_url: string | null; created_at: string };
+        Insert: Partial<Tables["business_posts"]["Row"]> & {
+          business_id: string;
+          text: string;
+        };
+        Update: Partial<Tables["business_posts"]["Row"]>;
+        Relationships: [];
+      };
       property_requests: {
         Row: {
           id: string;

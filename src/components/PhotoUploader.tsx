@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useSession } from "../context/SessionContext";
+import { isVideoUrl } from "./AdMediaUploader";
 
 interface PhotoUploaderProps {
   photos: string[];
@@ -8,9 +9,10 @@ interface PhotoUploaderProps {
   max?: number;
   label?: string;
   hint?: string;
+  allowVideo?: boolean;
 }
 
-export function PhotoUploader({ photos, onChange, max = 6, label = "תמונות", hint }: PhotoUploaderProps) {
+export function PhotoUploader({ photos, onChange, max = 6, label = "תמונות", hint, allowVideo }: PhotoUploaderProps) {
   const { userId } = useSession();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -48,7 +50,11 @@ export function PhotoUploader({ photos, onChange, max = 6, label = "תמונות
       <div className="flex flex-wrap gap-2">
         {photos.map((url) => (
           <div key={url} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl">
-            <img src={url} alt="" className="h-full w-full object-cover" />
+            {isVideoUrl(url) ? (
+              <video src={url} className="h-full w-full object-cover" muted loop autoPlay playsInline />
+            ) : (
+              <img src={url} alt="" className="h-full w-full object-cover" />
+            )}
             <button
               type="button"
               onClick={() => removePhoto(url)}
@@ -81,7 +87,7 @@ export function PhotoUploader({ photos, onChange, max = 6, label = "תמונות
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={allowVideo ? "image/*,video/*" : "image/*"}
         multiple={max > 1}
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}

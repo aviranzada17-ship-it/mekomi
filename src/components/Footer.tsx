@@ -15,6 +15,7 @@ export function Footer() {
             <Link to="/new-business" className="hover:text-coral">הוספת עסק</Link>
             <Link to="/account" className="hover:text-coral">אזור אישי</Link>
             <Link to="/dashboard" className="hover:text-coral">ניהול העסק</Link>
+            <Link to="/terms" className="hover:text-coral">תקנון רישום עסקים</Link>
           </nav>
         </div>
         <p className="mt-6 text-center text-xs text-muted/70">

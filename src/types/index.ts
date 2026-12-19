@@ -152,6 +152,14 @@ export interface BusinessStory {
   createdAt: string; // ISO date; stories auto-expire 24h after this
 }
 
+export interface BusinessPost {
+  id: string;
+  businessId: string;
+  text: string;
+  imageUrl?: string;
+  createdAt: string;
+}
+
 export interface CartItem {
   menuItemId: string;
   name: string;

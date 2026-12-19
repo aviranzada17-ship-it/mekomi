@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { categories } from "../data/categories";
 import { settlements, settlementById, OTHER_SETTLEMENT_ID } from "../data/settlements";
 import { standardHours } from "../data/businesses";
@@ -180,9 +180,10 @@ export function NewBusiness() {
   };
 
   const [publishError, setPublishError] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const handlePublish = async () => {
-    if (publishing) return;
+    if (publishing || !termsAccepted) return;
     setPublishing(true);
     setPublishError("");
     try {
@@ -459,13 +460,29 @@ export function NewBusiness() {
                 <OfferEditor title="מוצרים" items={products} onChange={(i, patch) => updateOfferName("products", i, patch)} />
               )}
 
+              <label className="flex cursor-pointer items-start gap-2 rounded-xl bg-bg p-3 text-xs text-ink">
+                <input
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => setTermsAccepted(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  קראתי ואני מסכים/ה ל
+                  <Link to="/terms" target="_blank" className="font-bold text-coral underline">
+                    תקנון רישום עסקים
+                  </Link>
+                  , לרבות האחריות המלאה שלי לתוכן שאני מפרסם ולמעבר לפרסום בתשלום החל מ-10.3.2027.
+                </span>
+              </label>
+
               {isListing ? (
                 listingPaying ? (
                   <div className="space-y-2 rounded-xl bg-bg p-3">
                     <p className="text-sm text-ink">
                       דמי פרסום מודעה: <strong>₪19</strong> ל-30 יום - המודעה תופיע בחיפוש ובדף הבית לכל אורך התקופה.
                     </p>
-                    <Button fullWidth size="lg" variant="success" disabled={publishing} onClick={handlePublish}>
+                    <Button fullWidth size="lg" variant="success" disabled={publishing || !termsAccepted} onClick={handlePublish}>
                       {publishing ? "מפרסם..." : "אישור תשלום (דמו) ופרסום"}
                     </Button>
                     <button onClick={() => setListingPaying(false)} className="w-full text-center text-xs text-muted">
@@ -476,7 +493,7 @@ export function NewBusiness() {
                   <Button fullWidth size="lg" onClick={() => setListingPaying(true)}>🚀 המשיכו לפרסום</Button>
                 )
               ) : (
-                <Button fullWidth size="lg" disabled={publishing} onClick={handlePublish}>
+                <Button fullWidth size="lg" disabled={publishing || !termsAccepted} onClick={handlePublish}>
                   {publishing ? "מפרסם..." : "🚀 פרסמו עכשיו (חינם)"}
                 </Button>
               )}

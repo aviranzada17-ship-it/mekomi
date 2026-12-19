@@ -3,11 +3,13 @@ import { Link } from "react-router-dom";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useRaffles } from "../context/RafflesContext";
 import { useStories } from "../context/StoriesContext";
+import { useBusinessPosts } from "../context/BusinessPostsContext";
 import { respond, proactiveTips, type ChatMessage } from "../lib/aiAssistant";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { PhotoUploader } from "../components/PhotoUploader";
 import { AdMediaUploader } from "../components/AdMediaUploader";
+import { ItemsManager } from "../components/ItemsManager";
 
 function pseudoWeeklyViews(seed: number) {
   const base = Math.max(10, Math.round(seed / 20));
@@ -24,6 +26,7 @@ export function Dashboard() {
   const { businesses, myBusinessIds, updateBusiness } = useBusinesses();
   const { addRaffle } = useRaffles();
   const { storyForBusiness, addStory } = useStories();
+  const { postsForBusiness, addPost, removePost } = useBusinessPosts();
   const myBusinesses = businesses.filter((b) => myBusinessIds.includes(b.id) && b.template !== "listing");
   const demoPool = businesses.filter((b) => b.template !== "listing");
 
@@ -56,6 +59,10 @@ export function Dashboard() {
   const [adMode, setAdMode] = useState<"quick" | "custom" | null>(null);
   const [adTitleDraft, setAdTitleDraft] = useState("");
   const [adMediaDraft, setAdMediaDraft] = useState<string | undefined>(undefined);
+  const [postText, setPostText] = useState("");
+  const [postImageDraft, setPostImageDraft] = useState<string[]>([]);
+  const [postError, setPostError] = useState("");
+  const [postSubmitting, setPostSubmitting] = useState(false);
 
   const weekly = useMemo(
     () => (business ? pseudoWeeklyViews(business.viewCount || 100) : []),
@@ -179,6 +186,21 @@ export function Dashboard() {
   const disableOffer = () => updateBusiness(business.id, { offerText: undefined, offerExpiresAt: undefined });
 
   const savePhotos = (urls: string[]) => updateBusiness(business.id, { photoUrls: urls });
+
+  const submitPost = async () => {
+    if (!postText.trim()) return;
+    setPostSubmitting(true);
+    setPostError("");
+    try {
+      await addPost(business.id, postText.trim(), postImageDraft[0]);
+      setPostText("");
+      setPostImageDraft([]);
+    } catch (e) {
+      setPostError(e instanceof Error ? e.message : "הפרסום נכשל, נסו שוב.");
+    } finally {
+      setPostSubmitting(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 pb-24">
@@ -471,10 +493,71 @@ export function Dashboard() {
           <PhotoUploader
             photos={business.photoUrls ?? []}
             onChange={savePhotos}
-            max={6}
-            label="📸 תמונות העסק"
-            hint="התמונה הראשונה היא תמונת השער שמוצגת בחיפוש ובדף העסק."
+            max={10}
+            allowVideo
+            label="📸 גלריית תמונות וסרטונים"
+            hint="התמונה הראשונה היא תמונת השער שמוצגת בחיפוש ובדף העסק. אפשר להעלות גם סרטונים קצרים."
           />
+        </div>
+
+        {business.template === "food" && (
+          <ItemsManager businessId={business.id} kind="menu" items={business.menu ?? []} />
+        )}
+        {business.template === "service" && (
+          <ItemsManager businessId={business.id} kind="services" items={business.services ?? []} />
+        )}
+        {business.template === "shop" && (
+          <ItemsManager businessId={business.id} kind="products" items={business.products ?? []} />
+        )}
+
+        <div className="rounded-2xl bg-surface p-4 shadow-soft lg:col-span-3">
+          <h2 className="mb-1 font-bold text-ink">📝 עדכונים לדף העסק</h2>
+          <p className="mb-3 text-xs text-muted">
+            פוסט קבוע שמוצג בדף העסק שלכם - בשונה מהסטורי, הוא לא נעלם אחרי 24 שעות.
+          </p>
+          <div className="space-y-2">
+            <textarea
+              value={postText}
+              onChange={(e) => setPostText(e.target.value)}
+              rows={2}
+              placeholder='לדוגמה: "פתחנו סניף חדש!" או "עדכון שעות הפעילות לחג"'
+              className="input resize-none"
+            />
+            <PhotoUploader
+              photos={postImageDraft}
+              onChange={setPostImageDraft}
+              max={1}
+              allowVideo
+              label="תמונה או סרטון (אופציונלי)"
+            />
+            {postError && <p className="text-xs font-semibold text-red-600">{postError}</p>}
+            <Button size="sm" disabled={!postText.trim() || postSubmitting} onClick={submitPost}>
+              {postSubmitting ? "מפרסם..." : "פרסום עדכון"}
+            </Button>
+          </div>
+
+          {postsForBusiness(business.id).length > 0 && (
+            <div className="mt-4 space-y-2 border-t border-border pt-3">
+              {postsForBusiness(business.id).map((p) => (
+                <div key={p.id} className="flex items-start justify-between gap-2 rounded-xl bg-bg p-3">
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink">{p.text}</p>
+                    <p className="mt-1 text-[11px] text-muted">
+                      {new Date(p.createdAt).toLocaleDateString("he-IL", { day: "numeric", month: "long" })}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void removePost(p.id)}
+                    aria-label="מחיקת עדכון"
+                    className="shrink-0 rounded-full px-2 py-1 text-sm text-muted hover:text-red-600"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

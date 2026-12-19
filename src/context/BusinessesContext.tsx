@@ -17,6 +17,15 @@ interface BusinessesContextValue {
   addLead: (businessId: string, channel: "whatsapp" | "phone") => void;
   refreshBusiness: (businessId: string) => Promise<void>;
   recordView: (businessId: string) => void;
+  addMenuItem: (businessId: string, item: Omit<MenuItem, "id">) => Promise<void>;
+  updateMenuItem: (businessId: string, itemId: string, patch: Partial<Omit<MenuItem, "id">>) => Promise<void>;
+  removeMenuItem: (businessId: string, itemId: string) => Promise<void>;
+  addServiceItem: (businessId: string, item: Omit<ServiceItem, "id">) => Promise<void>;
+  updateServiceItem: (businessId: string, itemId: string, patch: Partial<Omit<ServiceItem, "id">>) => Promise<void>;
+  removeServiceItem: (businessId: string, itemId: string) => Promise<void>;
+  addProduct: (businessId: string, item: Omit<Product, "id">) => Promise<void>;
+  updateProduct: (businessId: string, itemId: string, patch: Partial<Omit<Product, "id">>) => Promise<void>;
+  removeProduct: (businessId: string, itemId: string) => Promise<void>;
 }
 
 const BusinessesContext = createContext<BusinessesContextValue | null>(null);
@@ -232,6 +241,108 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
     await refreshBusiness(business.id);
   };
 
+  const addMenuItem = async (businessId: string, item: Omit<MenuItem, "id">) => {
+    const sortOrder = businesses.find((b) => b.id === businessId)?.menu?.length ?? 0;
+    const { error } = await supabase.from("menu_items").insert({
+      business_id: businessId,
+      name: item.name,
+      description: item.description ?? null,
+      price: item.price,
+      category: item.category,
+      image: item.image ?? null,
+      sort_order: sortOrder,
+    });
+    if (error) throw new Error(error.message);
+    await refreshBusiness(businessId);
+  };
+
+  const updateMenuItem = async (businessId: string, itemId: string, patch: Partial<Omit<MenuItem, "id">>) => {
+    const row: Record<string, unknown> = {};
+    if (patch.name !== undefined) row.name = patch.name;
+    if (patch.description !== undefined) row.description = patch.description ?? null;
+    if (patch.price !== undefined) row.price = patch.price;
+    if (patch.category !== undefined) row.category = patch.category;
+    if (patch.image !== undefined) row.image = patch.image ?? null;
+    const { error } = await supabase
+      .from("menu_items")
+      .update(row as Database["public"]["Tables"]["menu_items"]["Update"])
+      .eq("id", itemId);
+    if (error) throw new Error(error.message);
+    await refreshBusiness(businessId);
+  };
+
+  const removeMenuItem = async (businessId: string, itemId: string) => {
+    const { error } = await supabase.from("menu_items").delete().eq("id", itemId);
+    if (error) throw new Error(error.message);
+    await refreshBusiness(businessId);
+  };
+
+  const addServiceItem = async (businessId: string, item: Omit<ServiceItem, "id">) => {
+    const sortOrder = businesses.find((b) => b.id === businessId)?.services?.length ?? 0;
+    const { error } = await supabase.from("service_items").insert({
+      business_id: businessId,
+      name: item.name,
+      duration_minutes: item.durationMinutes,
+      price: item.price,
+      sort_order: sortOrder,
+    });
+    if (error) throw new Error(error.message);
+    await refreshBusiness(businessId);
+  };
+
+  const updateServiceItem = async (businessId: string, itemId: string, patch: Partial<Omit<ServiceItem, "id">>) => {
+    const row: Record<string, unknown> = {};
+    if (patch.name !== undefined) row.name = patch.name;
+    if (patch.durationMinutes !== undefined) row.duration_minutes = patch.durationMinutes;
+    if (patch.price !== undefined) row.price = patch.price;
+    const { error } = await supabase
+      .from("service_items")
+      .update(row as Database["public"]["Tables"]["service_items"]["Update"])
+      .eq("id", itemId);
+    if (error) throw new Error(error.message);
+    await refreshBusiness(businessId);
+  };
+
+  const removeServiceItem = async (businessId: string, itemId: string) => {
+    const { error } = await supabase.from("service_items").delete().eq("id", itemId);
+    if (error) throw new Error(error.message);
+    await refreshBusiness(businessId);
+  };
+
+  const addProduct = async (businessId: string, item: Omit<Product, "id">) => {
+    const sortOrder = businesses.find((b) => b.id === businessId)?.products?.length ?? 0;
+    const { error } = await supabase.from("products").insert({
+      business_id: businessId,
+      name: item.name,
+      price: item.price,
+      image: item.image ?? null,
+      in_stock: item.inStock,
+      sort_order: sortOrder,
+    });
+    if (error) throw new Error(error.message);
+    await refreshBusiness(businessId);
+  };
+
+  const updateProduct = async (businessId: string, itemId: string, patch: Partial<Omit<Product, "id">>) => {
+    const row: Record<string, unknown> = {};
+    if (patch.name !== undefined) row.name = patch.name;
+    if (patch.price !== undefined) row.price = patch.price;
+    if (patch.image !== undefined) row.image = patch.image ?? null;
+    if (patch.inStock !== undefined) row.in_stock = patch.inStock;
+    const { error } = await supabase
+      .from("products")
+      .update(row as Database["public"]["Tables"]["products"]["Update"])
+      .eq("id", itemId);
+    if (error) throw new Error(error.message);
+    await refreshBusiness(businessId);
+  };
+
+  const removeProduct = async (businessId: string, itemId: string) => {
+    const { error } = await supabase.from("products").delete().eq("id", itemId);
+    if (error) throw new Error(error.message);
+    await refreshBusiness(businessId);
+  };
+
   const updateBusiness = (id: string, patch: Partial<Business>) => {
     const row = toRow(patch);
     setBusinesses((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
@@ -281,7 +392,27 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
 
   return (
     <BusinessesContext.Provider
-      value={{ businesses, loading, addBusiness, updateBusiness, myBusinessIds, getById, addReview, addLead, refreshBusiness, recordView }}
+      value={{
+        businesses,
+        loading,
+        addBusiness,
+        updateBusiness,
+        myBusinessIds,
+        getById,
+        addReview,
+        addLead,
+        refreshBusiness,
+        recordView,
+        addMenuItem,
+        updateMenuItem,
+        removeMenuItem,
+        addServiceItem,
+        updateServiceItem,
+        removeServiceItem,
+        addProduct,
+        updateProduct,
+        removeProduct,
+      }}
     >
       {children}
     </BusinessesContext.Provider>

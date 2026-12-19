@@ -6,8 +6,10 @@ import { isOpenNow } from "../data/businesses";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useCart } from "../context/CartContext";
 import { useUser } from "../context/UserContext";
+import { useBusinessPosts } from "../context/BusinessPostsContext";
 import { coverGradient } from "../lib/theme";
 import { imageForCategory } from "../lib/categoryImages";
+import { isVideoUrl } from "../components/AdMediaUploader";
 import { LikeButton } from "../components/LikeButton";
 import { dayName, formatViews, telLink, wazeLink, whatsappLink } from "../lib/format";
 import { Button } from "../components/ui/Button";
@@ -19,11 +21,12 @@ import { CustomerChatWidget } from "../components/CustomerChatWidget";
 import { ShareButton } from "../components/ShareButton";
 import type { Business, MenuItem, ServiceItem, Product } from "../types";
 
-type Tab = "offer" | "about" | "reviews";
+type Tab = "offer" | "about" | "updates" | "reviews";
 
 export function BusinessPage() {
   const { id } = useParams();
   const { getById, myBusinessIds, recordView } = useBusinesses();
+  const { postsForBusiness } = useBusinessPosts();
   const business = id ? getById(id) : undefined;
   const [tab, setTab] = useState<Tab>("offer");
   const isOwnBusiness = !!id && myBusinessIds.includes(id);
@@ -49,6 +52,7 @@ export function BusinessPage() {
   const hasActiveOffer =
     !!business.offerText && (!business.offerExpiresAt || new Date(business.offerExpiresAt) > new Date());
   const coverPhoto = business.photoUrls?.[0] ?? imageForCategory(business.categoryId);
+  const businessPosts = postsForBusiness(business.id);
 
   if (business.template === "listing") {
     return <ListingDetailPage business={business} />;
@@ -125,9 +129,21 @@ export function BusinessPage() {
 
         {/* gallery */}
         <div className="flex gap-2 overflow-x-auto pb-2">
-          {(business.photoUrls?.length ? business.photoUrls : business.gallery.map(() => coverPhoto)).map((url, i) => (
-            <img key={i} src={url} alt="" className="h-20 w-28 shrink-0 rounded-xl object-cover" />
-          ))}
+          {(business.photoUrls?.length ? business.photoUrls : business.gallery.map(() => coverPhoto)).map((url, i) =>
+            isVideoUrl(url) ? (
+              <video
+                key={i}
+                src={url}
+                className="h-20 w-28 shrink-0 rounded-xl object-cover"
+                muted
+                loop
+                autoPlay
+                playsInline
+              />
+            ) : (
+              <img key={i} src={url} alt="" className="h-20 w-28 shrink-0 rounded-xl object-cover" />
+            )
+          )}
         </div>
 
         {/* tabs */}
@@ -136,6 +152,7 @@ export function BusinessPage() {
             [
               ["offer", offerLabel],
               ["about", "אודות"],
+              ...(businessPosts.length ? ([["updates", `עדכונים (${businessPosts.length})`]] as [Tab, string][]) : []),
               ["reviews", `ביקורות (${business.reviewCount})`],
             ] as [Tab, string][]
           ).map(([key, label]) => (
@@ -177,6 +194,31 @@ export function BusinessPage() {
                 <div className="font-bold text-ink">כתובת</div>
                 <p className="mt-1 text-muted">{business.address}, {settlementName}</p>
               </div>
+            </div>
+          )}
+          {tab === "updates" && (
+            <div className="space-y-3">
+              {businessPosts.map((p) => (
+                <div key={p.id} className="rounded-xl bg-surface p-4 shadow-soft">
+                  <p className="text-sm leading-relaxed text-ink">{p.text}</p>
+                  {p.imageUrl &&
+                    (isVideoUrl(p.imageUrl) ? (
+                      <video
+                        src={p.imageUrl}
+                        className="mt-2 max-h-72 w-full rounded-xl object-cover"
+                        muted
+                        loop
+                        autoPlay
+                        playsInline
+                      />
+                    ) : (
+                      <img src={p.imageUrl} alt="" className="mt-2 max-h-72 w-full rounded-xl object-cover" />
+                    ))}
+                  <p className="mt-2 text-xs text-muted">
+                    {new Date(p.createdAt).toLocaleDateString("he-IL", { day: "numeric", month: "long" })}
+                  </p>
+                </div>
+              ))}
             </div>
           )}
           {tab === "reviews" && <ReviewsTab business={business} />}
