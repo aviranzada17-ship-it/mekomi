@@ -66,6 +66,9 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
           return;
         }
         setPosts((prev) => [mapRow(data as Record<string, unknown>), ...prev]);
+        void supabase.functions.invoke("send-push", {
+          body: { kind: "community_post", postId: (data as Record<string, unknown>).id },
+        });
       });
   };
 

@@ -10,6 +10,7 @@ import { Badge } from "../components/ui/Badge";
 import { PhotoUploader } from "../components/PhotoUploader";
 import { AdMediaUploader } from "../components/AdMediaUploader";
 import { ItemsManager } from "../components/ItemsManager";
+import { PushNotificationsToggle } from "../components/PushNotificationsToggle";
 
 function pseudoWeeklyViews(seed: number) {
   const base = Math.max(10, Math.round(seed / 20));
@@ -233,6 +234,15 @@ export function Dashboard() {
         <StatCard label="דירוג" value={business.rating ? business.rating.toFixed(1) : "—"} icon="★" />
         <StatCard label="פניות מלקוחות" value={String(business.leadCount ?? 0)} icon="📞" />
       </div>
+
+      {isOwned && (
+        <div className="mt-4">
+          <PushNotificationsToggle
+            label="קבלו התראות על פניות חדשות"
+            description="נודיע לכם ברגע שמישהו יוצר קשר עם העסק או משאיר ביקורת"
+          />
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="rounded-2xl bg-surface p-4 shadow-soft lg:col-span-2">

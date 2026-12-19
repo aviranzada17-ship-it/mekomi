@@ -5,6 +5,7 @@ import { useBusinesses } from "../context/BusinessesContext";
 import { useRaffles } from "../context/RafflesContext";
 import { usePropertyRequests } from "../context/PropertyRequestsContext";
 import { BusinessCard } from "../components/BusinessCard";
+import { PushNotificationsToggle } from "../components/PushNotificationsToggle";
 import { Button } from "../components/ui/Button";
 import { categoryById } from "../data/categories";
 import { settlements } from "../data/settlements";
@@ -97,6 +98,13 @@ export function Account() {
       <div className="mt-4 rounded-2xl bg-bg px-4 py-3 text-xs text-muted">
         💡 כל לייק שווה 5 נקודות, כל הזמנה או תור שווה 15 נקודות. עסקים שמקבלים הרבה לייקים עולים
         לראש רשימות החיפוש — ככה כולנו מחזקים את העסקים המקומיים ביחד.
+      </div>
+
+      <div className="mt-4">
+        <PushNotificationsToggle
+          withSettlementPicker
+          description="עדכונים חדשים בלוח הקהילתי של היישוב שבחרתם"
+        />
       </div>
 
       <section className="mt-6">

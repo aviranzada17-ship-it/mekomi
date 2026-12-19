@@ -367,6 +367,7 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
     });
     if (error) throw new Error(error.message);
     await refreshBusiness(businessId);
+    void supabase.functions.invoke("send-push", { body: { kind: "business_review", businessId } });
   };
 
   const addLead = (businessId: string, channel: "whatsapp" | "phone") => {
@@ -379,6 +380,7 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
       .then(({ error }) => {
         if (error) console.error("Failed to log lead:", error.message); // eslint-disable-line no-console
       });
+    void supabase.functions.invoke("send-push", { body: { kind: "business_lead", businessId, channel } });
   };
 
   const recordView = (businessId: string) => {
