@@ -16,6 +16,15 @@ function isVideoUrl(url: string) {
   return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
 }
 
+// Replaces an existing <meta ... content="..." /> tag in place (so there is
+// never more than one of a given property/name - most crawlers only read the
+// first occurrence), or appends it before </head> if it isn't there yet.
+function setMetaTag(html: string, attr: "property" | "name", key: string, content: string) {
+  const re = new RegExp(`<meta ${attr}="${key}" content=".*?"\\s*/>`);
+  const tag = `<meta ${attr}="${key}" content="${escapeHtml(content)}" />`;
+  return re.test(html) ? html.replace(re, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
+}
+
 export default async function handler(req: any, res: any) {
   const rawId = req.query?.id;
   const id = typeof rawId === "string" ? rawId : Array.isArray(rawId) ? rawId[0] : "";
@@ -33,27 +42,18 @@ export default async function handler(req: any, res: any) {
 
     if (business) {
       const title = `${business.name} | מקומי`;
-      const description = String(business.short_description || "").slice(0, 160);
+      const description = String(business.short_description || "").replace(/\s+/g, " ").trim().slice(0, 160);
       const photo = ((business.photo_urls as string[] | null) ?? []).find((u) => !isVideoUrl(u));
       const pageUrl = `${origin}/business/${encodeURIComponent(id)}`;
 
       html = html.replace(/<title>.*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
-      html = html.replace(
-        /<meta name="description" content=".*?" \/>/,
-        `<meta name="description" content="${escapeHtml(description)}" />`,
-      );
-
-      const ogTags = [
-        `<meta property="og:type" content="business.business" />`,
-        `<meta property="og:title" content="${escapeHtml(title)}" />`,
-        `<meta property="og:description" content="${escapeHtml(description)}" />`,
-        `<meta property="og:url" content="${pageUrl}" />`,
-        photo ? `<meta property="og:image" content="${escapeHtml(photo)}" />` : "",
-        `<meta name="twitter:card" content="${photo ? "summary_large_image" : "summary"}" />`,
-      ]
-        .filter(Boolean)
-        .join("\n    ");
-      html = html.replace("</head>", `    ${ogTags}\n  </head>`);
+      html = setMetaTag(html, "name", "description", description);
+      html = setMetaTag(html, "property", "og:type", "business.business");
+      html = setMetaTag(html, "property", "og:title", title);
+      html = setMetaTag(html, "property", "og:description", description);
+      html = setMetaTag(html, "property", "og:url", pageUrl);
+      html = setMetaTag(html, "name", "twitter:card", photo ? "summary_large_image" : "summary");
+      if (photo) html = setMetaTag(html, "property", "og:image", photo);
     }
   } catch {
     // Supabase hiccup or malformed id - fall back to the unmodified shell below.
