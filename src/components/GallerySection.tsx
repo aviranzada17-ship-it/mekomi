@@ -4,7 +4,7 @@ import cabin from "../assets/images/stock/cabin.webp";
 import cafe from "../assets/images/stock/cafe.webp";
 
 const photos = [
-  { src: hills, caption: "הרי הגלבוע מעל עמק המעיינות" },
+  { src: hills, caption: "הנוף מבית שאן אל עמק הירדן" },
   { src: winery, caption: "מטעי התמרים של הבקעה" },
   { src: cabin, caption: "בין הבריכות והמעיינות, עמק המעיינות" },
   { src: cafe, caption: "בקרים שקטים לאורך כביש 90" },
@@ -37,6 +37,9 @@ export function GallerySection() {
           </div>
         ))}
       </div>
+      <p className="mt-2 text-[10px] text-muted">
+        תמונות: ויקימדיה קומונס (Grauesel, Avishai Teicher, Baruch Niv - Pikiwiki Israel), ברישיון CC BY
+      </p>
     </section>
   );
 }
