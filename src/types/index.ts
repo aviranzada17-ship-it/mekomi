@@ -5,7 +5,7 @@ export type ListingKind = "job" | "rent" | "sale";
 export interface Settlement {
   id: string;
   name: string;
-  region: "גוש שילה" | "מטה בנימין";
+  region: "בקעת הירדן" | "עמק המעיינות" | "עמק הירדן";
   lat: number;
   lng: number;
 }

@@ -79,7 +79,7 @@ export function BusinessPage() {
             <Badge tone="dark">👁 {formatViews(business.viewCount)} צפו</Badge>
             {hasActiveOffer && <Badge tone="gold">🎁 הטבה</Badge>}
             <LikeButton businessId={business.id} likeCount={business.likeCount} size="sm" />
-            <ShareButton text={`תראו את ${business.name} ב"מקומי"`} tone="dark" />
+            <ShareButton text={`תראו את ${business.name} ב"מרחב 90"`} tone="dark" />
           </div>
           <h1 className="font-display text-2xl font-bold drop-shadow">{business.name}</h1>
           <div className="flex items-center gap-2 text-sm opacity-90">
@@ -616,7 +616,7 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
         <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-black/0" />
         <Link to="/search" className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/30">→</Link>
         <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
-          <ShareButton text={`תראו את "${business.name}" ב"מקומי"`} tone="dark" />
+          <ShareButton text={`תראו את "${business.name}" ב"מרחב 90"`} tone="dark" />
           {isJob && (
             <button
               onClick={() => toggleSaveJob(business.id)}

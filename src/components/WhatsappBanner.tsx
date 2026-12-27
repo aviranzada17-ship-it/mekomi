@@ -14,7 +14,7 @@ export function WhatsappBanner() {
             הצטרפו לקבוצת הוואטסאפ הקהילתית
           </h3>
           <p className="mt-1 text-sm text-muted">
-            עדכונים על עסקים חדשים, מבצעים מיוחדים והודעות מהקהילה - כל גוש שילה ובנימין במקום אחד.
+            עדכונים על עסקים חדשים, מבצעים מיוחדים והודעות מהקהילה - כל הבקעה, עמק המעיינות ועמק הירדן במקום אחד.
           </p>
         </div>
         <a href={COMMUNITY_GROUP_LINK} target="_blank" rel="noreferrer">

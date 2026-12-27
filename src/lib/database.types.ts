@@ -11,7 +11,7 @@ export interface Database {
         Row: {
           id: string;
           name: string;
-          region: "גוש שילה" | "מטה בנימין";
+          region: "בקעת הירדן" | "עמק המעיינות" | "עמק הירדן";
           lat: number;
           lng: number;
         };

@@ -47,7 +47,7 @@ export function Hero() {
           <span className="font-normal text-gold">קרוב לבית.</span>
         </h1>
         <p className="mt-3 max-w-md text-sm text-white/80 md:text-base">
-          מגלים את העסקים, האנשים וההטבות של גוש שילה ובנימין.
+          מגלים את העסקים, האנשים וההטבות של הבקעה, עמק המעיינות ועמק הירדן.
         </p>
 
         <form

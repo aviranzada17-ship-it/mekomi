@@ -581,7 +581,7 @@ export function Dashboard() {
 
         <div className="rounded-xl bg-bg p-3">
           <div className="mb-2 flex items-center gap-2 text-sm font-bold text-ink">
-            🤖 עוזר ה-AI של מקומי <span className="text-xs font-normal text-muted">(דמו)</span>
+            🤖 עוזר ה-AI של מרחב 90 <span className="text-xs font-normal text-muted">(דמו)</span>
           </div>
           <div className="max-h-56 space-y-2 overflow-y-auto pb-2">
             {messages.length === 0 && (

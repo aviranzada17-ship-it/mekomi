@@ -174,7 +174,7 @@ export function Account() {
           <input readOnly value={referralLink} className="input min-w-0 flex-1 text-xs" />
           <Button size="sm" onClick={copyReferralLink}>{linkCopied ? "הקישור הועתק! ✓" : "העתקת קישור"}</Button>
           <a
-            href={`https://wa.me/?text=${encodeURIComponent(`מצטרפים אליי ל"מקומי" - פלטפורמת העסקים של גוש שילה ובנימין! ${referralLink}`)}`}
+            href={`https://wa.me/?text=${encodeURIComponent(`מצטרפים אליי ל"מרחב 90" - פלטפורמת העסקים של הבקעה, עמק המעיינות ועמק הירדן! ${referralLink}`)}`}
             target="_blank"
             rel="noreferrer"
           >

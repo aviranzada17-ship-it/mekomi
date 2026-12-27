@@ -41,7 +41,7 @@ export default async function handler(req: any, res: any) {
     const business = Array.isArray(rows) ? rows[0] : null;
 
     if (business) {
-      const title = `${business.name} | מקומי`;
+      const title = `${business.name} | מרחב 90`;
       const description = String(business.short_description || "").replace(/\s+/g, " ").trim().slice(0, 160);
       const photo = ((business.photo_urls as string[] | null) ?? []).find((u) => !isVideoUrl(u));
       const pageUrl = `${origin}/business/${encodeURIComponent(id)}`;

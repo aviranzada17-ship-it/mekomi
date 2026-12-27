@@ -11,5 +11,5 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
 export const formatDistance = (km: number): string =>
   km < 1 ? `${Math.round(km * 1000)} מ׳` : `${km.toFixed(1)} ק״מ`;
 
-// center of the Shilo/Binyamin bloc, used as a sane default before geolocation resolves
-export const DEFAULT_CENTER: [number, number] = [31.97, 35.25];
+// center of the Beit She'an valley, used as a sane default before geolocation resolves
+export const DEFAULT_CENTER: [number, number] = [32.4969, 35.4989];

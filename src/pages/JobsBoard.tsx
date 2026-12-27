@@ -39,7 +39,7 @@ export function JobsBoard() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 pb-24">
-      <h1 className="font-display text-2xl font-bold text-ink">💼 לוח הדרושים של גוש שילה ובנימין</h1>
+      <h1 className="font-display text-2xl font-bold text-ink">💼 לוח הדרושים של הבקעה, עמק המעיינות ועמק הירדן</h1>
       <p className="mt-1 text-sm text-muted">המקום שבו מעסיקים ומחפשי עבודה באזור נפגשים - בחינם, בלי תיווך.</p>
 
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">

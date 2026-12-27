@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
 
     let userId: string | null = null;
     let settlementId: string | null = null;
-    let title = "מקומי";
+    let title = "מרחב 90";
     let body = "";
     let url = "/";
 
@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
     if (!publicKey || !privateKey) {
       return new Response("VAPID keys not configured", { status: 500 });
     }
-    webpush.setVapidDetails("mailto:support@mekomi.app", publicKey, privateKey);
+    webpush.setVapidDetails("mailto:support@merchav90.app", publicKey, privateKey);
 
     let query = supabase.from("push_subscriptions").select("*");
     query = userId ? query.eq("user_id", userId) : query.eq("settlement_id", settlementId!);

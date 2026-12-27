@@ -4,10 +4,10 @@ import cabin from "../assets/images/stock/cabin.webp";
 import cafe from "../assets/images/stock/cafe.webp";
 
 const photos = [
-  { src: hills, caption: "הגבעות והטרסות של שילה" },
-  { src: winery, caption: "כרמי היין של גוש שילה" },
-  { src: cabin, caption: "בין הזיתים, שבות רחל" },
-  { src: cafe, caption: "בקרים שקטים בעופרה" },
+  { src: hills, caption: "הרי הגלבוע מעל עמק המעיינות" },
+  { src: winery, caption: "מטעי התמרים של הבקעה" },
+  { src: cabin, caption: "בין הבריכות והמעיינות, עמק המעיינות" },
+  { src: cafe, caption: "בקרים שקטים לאורך כביש 90" },
 ];
 
 export function GallerySection() {
@@ -18,8 +18,8 @@ export function GallerySection() {
           <span>📷</span>
           גלריה
         </div>
-        <h2 className="font-display text-xl font-bold text-ink">הנופים של השומרון</h2>
-        <p className="mt-1 text-sm text-muted">האזור שלנו, כמו שהוא - גבעות, כרמים וזיתים.</p>
+        <h2 className="font-display text-xl font-bold text-ink">הנופים של הבקעה והעמקים</h2>
+        <p className="mt-1 text-sm text-muted">האזור שלנו, כמו שהוא - תמרים, מעיינות ונהר הירדן.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

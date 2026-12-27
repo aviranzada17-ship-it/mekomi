@@ -11,9 +11,9 @@ export function Header() {
         <Link to="/" className="flex items-center gap-2.5">
           <span className="flex flex-col leading-tight">
             <span className="font-display text-lg font-bold text-ink">
-              מקומי<span className="text-coral">.</span>
+              מרחב 90<span className="text-coral">.</span>
             </span>
-            <span className="text-[11px] font-medium text-muted">שומרון ובנימין</span>
+            <span className="text-[11px] font-medium text-muted">מהבקעה ועד הכנרת</span>
           </span>
         </Link>
 

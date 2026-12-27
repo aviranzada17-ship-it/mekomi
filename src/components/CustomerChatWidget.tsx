@@ -28,7 +28,7 @@ export function CustomerChatWidget({ business }: { business: Business }) {
         onClick={() => setOpen(true)}
         className="fixed bottom-20 left-4 z-30 flex items-center gap-2 rounded-full bg-plum px-4 py-3 text-sm font-bold text-white shadow-float md:bottom-6"
       >
-        🤖 שאלו את מקומי AI
+        🤖 שאלו את מרחב 90 AI
       </button>
     );
   }

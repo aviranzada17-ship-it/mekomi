@@ -36,7 +36,7 @@ export function Home() {
 
   const inviteBusiness = () => {
     const url = window.location.origin;
-    const message = `היי! ראיתי את "מקומי" - פלטפורמת הפרסום של גוש שילה ובנימין, וחשבתי עליכם. אפשר לפרסם עסק בחינם תוך כמה דקות: ${url}/new-business`;
+    const message = `היי! ראיתי את "מרחב 90" - פלטפורמת הפרסום של הבקעה, עמק המעיינות ועמק הירדן, וחשבתי עליכם. אפשר לפרסם עסק בחינם תוך כמה דקות: ${url}/new-business`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
   };
 
