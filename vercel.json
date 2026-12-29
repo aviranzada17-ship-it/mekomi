@@ -1,14 +1,36 @@
 {
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "mekomi-app.vercel.app"
+        }
+      ],
+      "destination": "https://merchav90.vercel.app/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "mekomi-app.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "mekomi-app.vercel.app"
+        }
+      ],
       "destination": "https://merchav90.vercel.app/:path*",
       "permanent": false
     }
   ],
   "rewrites": [
-    { "source": "/business/:id", "destination": "/api/business-meta?id=:id" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/business/:id",
+      "destination": "/api/business-meta?id=:id"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
