@@ -3,7 +3,7 @@ import { useCommunity } from "../context/CommunityContext";
 import { settlements } from "../data/settlements";
 import { useSession } from "../context/SessionContext";
 import { ConfirmDelete } from "../components/ConfirmDelete";
-import { SettlementOptions } from "../components/SettlementOptions";
+import { SettlementPicker } from "../components/SettlementPicker";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/ui/Button";
 import { isValidPhone, telLink, whatsappLink } from "../lib/format";
@@ -116,14 +116,7 @@ export function CommunityBoard() {
               </label>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <select
-                value={form.settlementId}
-                onChange={(e) => setForm((f) => ({ ...f, settlementId: e.target.value }))}
-                className="input"
-              >
-                <option value="">בחרו יישוב</option>
-                <SettlementOptions />
-              </select>
+              <SettlementPicker value={form.settlementId} onChange={(id) => setForm((f) => ({ ...f, settlementId: id }))} placeholder="היישוב שלכם" />
               <input
                 value={form.phone}
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}

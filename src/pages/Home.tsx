@@ -8,7 +8,8 @@ import { BusinessCard } from "../components/BusinessCard";
 import { CategoryCard } from "../components/CategoryCard";
 import { CardCarousel, CarouselItem } from "../components/CardCarousel";
 import { GallerySection } from "../components/GallerySection";
-import { RaffleSection } from "../components/RaffleSection";
+import { DealsTeaser } from "../components/DealsTeaser";
+import { WhatYouCanDo } from "../components/WhatYouCanDo";
 import { WhatsappBanner } from "../components/WhatsappBanner";
 import { FaqAccordion } from "../components/FaqAccordion";
 import { MissionStatement } from "../components/MissionStatement";
@@ -48,20 +49,11 @@ export function Home() {
       <StoriesRow />
       <CommunityUpdates />
 
-      <section className="mx-auto grid max-w-5xl gap-2 px-4 pt-6 sm:grid-cols-3">
-        {[
-          { to: "/request", title: "🔧 דרוש לי שירות", text: "בעלי מקצוע לפי קרבה אליכם" },
-          { to: "/community", title: "📋 לוח קהילתי", text: "אבדות ומציאות, טרמפים ויד שנייה" },
-          { to: "/jobs", title: "💼 דרושים", text: "משרות ומחפשי עבודה באזור" },
-        ].map((item) => (
-          <Link key={item.to} to={item.to} className="rounded-2xl bg-surface p-4 shadow-soft hover:brightness-95">
-            <span className="block text-sm font-bold text-ink">{item.title}</span>
-            <span className="mt-0.5 block text-xs text-muted">{item.text}</span>
-          </Link>
-        ))}
-      </section>
+      <WhatYouCanDo />
 
       <AdCarousel />
+
+      <DealsTeaser />
 
       {featured.length > 0 && (
         <CardCarousel eyebrow="נבחרו בשבילכם" title="עסקים מומלצים" linkLabel="הצג הכל" linkTo="/search?filter=featured">
@@ -183,8 +175,6 @@ export function Home() {
           </div>
         </div>
       </section>
-
-      <RaffleSection />
 
       <WhatsappBanner />
       <FaqAccordion />

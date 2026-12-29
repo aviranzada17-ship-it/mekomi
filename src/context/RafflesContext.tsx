@@ -6,7 +6,7 @@ import type { Raffle } from "../data/raffles";
 interface RafflesContextValue {
   raffles: Raffle[];
   activeRaffles: Raffle[];
-  addRaffle: (raffle: Omit<Raffle, "id">) => void;
+  addRaffle: (raffle: Omit<Raffle, "id">) => Promise<void>;
 }
 
 const RafflesContext = createContext<RafflesContextValue | null>(null);
@@ -47,8 +47,8 @@ export function RafflesProvider({ children }: { children: ReactNode }) {
 
   const activeRaffles = raffles.filter((r) => new Date(r.deadline).getTime() >= Date.now());
 
-  const addRaffle = (raffle: Omit<Raffle, "id">) => {
-    void supabase
+  const addRaffle = async (raffle: Omit<Raffle, "id">) => {
+    const { data, error } = await supabase
       .from("raffles")
       .insert({
         title: raffle.title,
@@ -60,14 +60,9 @@ export function RafflesProvider({ children }: { children: ReactNode }) {
         emoji: raffle.emoji,
       })
       .select()
-      .single()
-      .then(({ data, error }) => {
-        if (error || !data) {
-          console.error("Failed to add raffle:", error?.message); // eslint-disable-line no-console
-          return;
-        }
-        setRaffles((prev) => [mapRow(data as Record<string, unknown>), ...prev]);
-      });
+      .single();
+    if (error || !data) throw new Error(error?.message ?? "raffle was not saved");
+    setRaffles((prev) => [mapRow(data as Record<string, unknown>), ...prev]);
   };
 
   return (

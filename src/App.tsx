@@ -20,6 +20,7 @@ import { BusinessPostsProvider } from "./context/BusinessPostsContext";
 import { CommunityBoard } from "./pages/CommunityBoard";
 import { JobsBoard } from "./pages/JobsBoard";
 import { Terms } from "./pages/Terms";
+import { Deals } from "./pages/Deals";
 import { NotFound } from "./pages/NotFound";
 
 function App() {
@@ -46,6 +47,7 @@ function App() {
                             <Route path="dashboard" element={<Dashboard />} />
                             <Route path="community" element={<CommunityBoard />} />
                             <Route path="jobs" element={<JobsBoard />} />
+                            <Route path="deals" element={<Deals />} />
                             <Route path="terms" element={<Terms />} />
                             <Route path="*" element={<NotFound />} />
                           </Route>

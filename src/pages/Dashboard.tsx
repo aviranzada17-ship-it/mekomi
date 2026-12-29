@@ -42,6 +42,7 @@ export function Dashboard() {
   const [raffleForm, setRaffleForm] = useState({ prize: "", minPoints: "5", days: "30" });
   const [rafflePaying, setRafflePaying] = useState(false);
   const [raffleLaunched, setRaffleLaunched] = useState(false);
+  const [raffleFailed, setRaffleFailed] = useState(false);
   const [storyEmoji, setStoryEmoji] = useState(STORY_EMOJIS[0]);
   const [storyText, setStoryText] = useState("");
   const [storyPosted, setStoryPosted] = useState(false);
@@ -133,18 +134,25 @@ export function Dashboard() {
   const cancelAdSlot = () =>
     updateBusiness(business.id, { adFeaturedUntil: undefined, adTitle: undefined, adMediaUrl: undefined });
 
-  const confirmRaffleLaunch = () => {
+  const confirmRaffleLaunch = async () => {
+    setRaffleFailed(false);
     const deadline = new Date();
     deadline.setDate(deadline.getDate() + (Number(raffleForm.days) || 30));
-    addRaffle({
-      title: "הגרלה שבועית",
-      prize: raffleForm.prize || "הטבה מפנקת",
-      sponsorName: business.name,
-      sponsorBusinessId: business.id,
-      minPoints: Number(raffleForm.minPoints) || 5,
-      deadline: deadline.toISOString(),
-      emoji: "🎁",
-    });
+    try {
+      await addRaffle({
+        title: "הגרלה",
+        prize: raffleForm.prize || "הטבה מפנקת",
+        sponsorName: business.name,
+        sponsorBusinessId: business.id,
+        minPoints: Number(raffleForm.minPoints) || 5,
+        deadline: deadline.toISOString(),
+        emoji: "🎁",
+      });
+    } catch (e) {
+      console.error(e); // eslint-disable-line no-console
+      setRaffleFailed(true);
+      return;
+    }
     setRafflePaying(false);
     setRaffleLaunched(true);
     setRaffleForm({ prize: "", minPoints: "5", days: "30" });
@@ -277,7 +285,7 @@ export function Dashboard() {
         <div className="rounded-2xl bg-surface p-4 shadow-soft">
           <h2 className="mb-1 font-bold text-ink">🎁 מימון הגרלה לעסק שלכם</h2>
           <p className="mb-3 text-xs text-muted">
-            ₪99 לחודש - ההגרלה שלכם תופיע ב"אזור ההגרלות" בעמוד הבית ותושבים ייכנסו לאפליקציה כדי להשתתף.
+            ₪99 לחודש - ההגרלה שלכם תופיע בעמוד "הטבות והגרלות" ובעמוד הבית, ותושבים ייכנסו לאפליקציה כדי להשתתף.
           </p>
 
           {raffleLaunched ? (
@@ -290,6 +298,7 @@ export function Dashboard() {
                 "{raffleForm.prize || "הטבה מפנקת"}" · מינימום {raffleForm.minPoints} נקודות · {raffleForm.days} ימים
               </p>
               <Button variant="success" fullWidth onClick={confirmRaffleLaunch}>אישור תשלום (דמו) - ₪99</Button>
+              {raffleFailed && <p className="text-xs font-semibold text-red-600">ההגרלה לא נשמרה. בדקו את החיבור לאינטרנט ונסו שוב.</p>}
               <button onClick={() => setRafflePaying(false)} className="w-full text-center text-xs text-muted">ביטול</button>
             </div>
           ) : (

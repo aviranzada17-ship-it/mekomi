@@ -4,7 +4,7 @@ import { BusinessCard } from "../components/BusinessCard";
 import { Footer } from "../components/Footer";
 import { categories, categoryById } from "../data/categories";
 import { REGION_PREFIX, matchesSettlementFilter, settlementLabel } from "../data/settlements";
-import { SettlementOptions } from "../components/SettlementOptions";
+import { SettlementPicker } from "../components/SettlementPicker";
 import { isOpenNow } from "../data/businesses";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useUser } from "../context/UserContext";
@@ -166,14 +166,7 @@ export function Search() {
                   לקנייה
                 </button>
               </div>
-              <select
-                value={requestSettlement}
-                onChange={(e) => setRequestSettlement(e.target.value)}
-                className="input"
-              >
-                <option value="">כל היישובים</option>
-                <SettlementOptions />
-              </select>
+              <SettlementPicker value={requestSettlement} onChange={setRequestSettlement} allLabel="כל היישובים" />
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="number"
@@ -245,14 +238,14 @@ export function Search() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 pt-1 text-sm">
-          <select
+          <SettlementPicker
             value={settlementId}
-            onChange={(e) => updateSettlement(e.target.value)}
-            className="w-full rounded-full border border-border bg-bg px-3 py-1.5 text-sm sm:w-auto"
-          >
-            <option value="">כל היישובים</option>
-            <SettlementOptions withRegions />
-          </select>
+            onChange={updateSettlement}
+            allLabel="כל היישובים"
+            withRegions
+            className="w-full sm:w-52"
+            inputClassName="w-full rounded-full border border-border bg-bg px-4 py-1.5 text-sm text-ink"
+          />
 
           <select
             value={sort}

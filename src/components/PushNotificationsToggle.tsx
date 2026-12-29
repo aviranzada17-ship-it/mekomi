@@ -6,7 +6,7 @@ import {
   subscribeToPush,
   unsubscribeFromPush,
 } from "../lib/push";
-import { SettlementOptions } from "./SettlementOptions";
+import { SettlementPicker } from "./SettlementPicker";
 
 // must match WHOLE_AREA in supabase/functions/send-push
 const WHOLE_AREA = "all";
@@ -69,14 +69,7 @@ export function PushNotificationsToggle({
         </button>
       </div>
       {withSettlementPicker && !enabled && (
-        <select
-          value={settlementId}
-          onChange={(e) => setSettlementId(e.target.value)}
-          className="mt-3 w-full rounded-lg border border-border bg-surface p-2 text-sm text-ink"
-        >
-          <option value="">כל האזור</option>
-          <SettlementOptions />
-        </select>
+        <SettlementPicker value={settlementId} onChange={setSettlementId} allLabel="כל האזור" className="mt-3" />
       )}
       {error && <div className="mt-2 text-xs font-bold text-red-600">{error}</div>}
     </div>

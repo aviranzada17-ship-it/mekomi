@@ -4,7 +4,7 @@ import { categories, categoryById } from "../data/categories";
 import { settlementById, settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
 import { coverImage } from "../lib/businessImage";
-import { SettlementOptions } from "../components/SettlementOptions";
+import { SettlementPicker } from "../components/SettlementPicker";
 import { haversineKm, formatDistance } from "../lib/geo";
 import { telLink, wazeLink, whatsappLink } from "../lib/format";
 import { Button } from "../components/ui/Button";
@@ -115,18 +115,14 @@ export function RequestService() {
             <div className="mb-3 flex flex-wrap items-end gap-3">
               <label className="min-w-[160px] flex-1">
                 <span className="mb-1 block text-sm font-semibold text-ink">יישוב</span>
-                <select
+                <SettlementPicker
                   value={settlementId}
-                  onChange={(e) => {
-                    setSettlementId(e.target.value);
+                  onChange={(id) => {
+                    setSettlementId(id);
                     setUseMyLocation(false);
                   }}
-                  className="input"
                   disabled={useMyLocation}
-                >
-                  <option value="">בחרו יישוב</option>
-                  <SettlementOptions />
-                </select>
+                />
               </label>
               <Button variant={useMyLocation ? "primary" : "secondary"} onClick={askLocation} type="button">
                 📍 השתמשו במיקום שלי

@@ -8,6 +8,7 @@ import { useCart } from "../context/CartContext";
 import { useUser } from "../context/UserContext";
 import { useBusinessPosts } from "../context/BusinessPostsContext";
 import { coverGradient } from "../lib/theme";
+import { hasActiveOffer } from "../lib/deals";
 import { ConfirmDelete } from "../components/ConfirmDelete";
 import { coverImage, isVideoUrl } from "../lib/businessImage";
 import { LikeButton } from "../components/LikeButton";
@@ -57,8 +58,7 @@ export function BusinessPage() {
   const open = isOpenNow(business);
   const offerLabel =
     business.template === "food" ? "תפריט" : business.template === "service" ? "שירותים" : "מוצרים";
-  const hasActiveOffer =
-    !!business.offerText && (!business.offerExpiresAt || new Date(business.offerExpiresAt) > new Date());
+  const showOffer = hasActiveOffer(business);
   const coverPhoto = coverImage(business);
   const businessPosts = postsForBusiness(business.id);
 
@@ -87,7 +87,7 @@ export function BusinessPage() {
               <Badge tone={open ? "open" : "dark"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
             )}
             <Badge tone="dark">👁 {formatViews(business.viewCount)} צפו</Badge>
-            {hasActiveOffer && <Badge tone="gold">🎁 הטבה</Badge>}
+            {showOffer && <Badge tone="gold">🎁 הטבה</Badge>}
             <LikeButton businessId={business.id} likeCount={business.likeCount} size="sm" />
             <ShareButton text={`תראו את ${business.name} ב"מרחב 90"`} tone="dark" />
           </div>
@@ -123,7 +123,7 @@ export function BusinessPage() {
       </div>
 
       <div className="mx-auto max-w-5xl px-4">
-        {hasActiveOffer && (
+        {showOffer && (
           <div className="mb-4 flex items-center gap-2 rounded-2xl bg-spring/10 p-4 text-ink">
             <span className="text-2xl">🎁</span>
             <div>

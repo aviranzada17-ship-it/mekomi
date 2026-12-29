@@ -11,7 +11,7 @@ import { BusinessCard } from "../components/BusinessCard";
 import { LocationPicker } from "../components/LocationPicker";
 import { PhotoUploader } from "../components/PhotoUploader";
 import { OpeningHoursEditor } from "../components/OpeningHoursEditor";
-import { SettlementOptions } from "../components/SettlementOptions";
+import { SettlementPicker } from "../components/SettlementPicker";
 import { DEFAULT_CENTER } from "../lib/geo";
 import { isValidPhone } from "../lib/format";
 
@@ -320,19 +320,16 @@ export function NewBusiness() {
           )}
 
           <Field label="יישוב">
-            <select value={settlementId} onChange={(e) => handleSettlementChange(e.target.value)} className="input">
-              <option value="">בחרו יישוב</option>
-              <SettlementOptions />
-              <option value={OTHER_SETTLEMENT_ID}>היישוב שלי לא ברשימה...</option>
-            </select>
-            {isOtherSettlement && (
-              <input
-                value={customSettlementName}
-                onChange={(e) => setCustomSettlementName(e.target.value)}
-                placeholder='שם היישוב שלכם, לדוגמה: "בית אלפא"'
-                className="input mt-2"
-              />
-            )}
+            <SettlementPicker
+              value={settlementId}
+              onChange={handleSettlementChange}
+              otherName={isOtherSettlement ? customSettlementName : undefined}
+              onOther={(other) => {
+                setCustomSettlementName(other);
+                handleSettlementChange(OTHER_SETTLEMENT_ID);
+              }}
+              placeholder="כתבו את שם היישוב"
+            />
           </Field>
 
           {!isListing && (

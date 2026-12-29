@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import heroPalms from "../assets/images/region/hero-palms.webp";
-import { SettlementOptions } from "./SettlementOptions";
+import { SettlementPicker } from "./SettlementPicker";
 
 export function Hero() {
   const [query, setQuery] = useState("");
@@ -17,7 +17,7 @@ export function Hero() {
   };
 
   return (
-    <section className="relative overflow-hidden pb-24 pt-10 sm:pb-28 sm:pt-14 text-white">
+    <section className="relative pb-24 pt-10 sm:pb-28 sm:pt-14 text-white">
       <img
         src={heroPalms}
         alt=""
@@ -45,14 +45,14 @@ export function Hero() {
           dir="rtl"
           className="mt-6 flex max-w-xl flex-col gap-1 rounded-3xl bg-white p-1.5 shadow-float sm:flex-row sm:items-center sm:gap-2 sm:rounded-full sm:pr-4"
         >
-          <select
+          <SettlementPicker
             value={settlementId}
-            onChange={(e) => setSettlementId(e.target.value)}
-            className="w-full min-w-0 shrink-0 bg-transparent px-3 py-2 text-sm font-semibold text-basalt focus:outline-none sm:w-40 sm:px-0"
-          >
-            <option value="">כל האזור</option>
-            <SettlementOptions withRegions />
-          </select>
+            onChange={setSettlementId}
+            allLabel="כל האזור"
+            withRegions
+            className="shrink-0 sm:w-40"
+            inputClassName="w-full bg-transparent px-3 py-2 text-sm font-semibold text-basalt placeholder:font-normal placeholder:text-basalt/60 focus:outline-none sm:px-0"
+          />
           <span className="mx-1 h-px w-full shrink-0 bg-basalt/15 sm:mx-0 sm:h-5 sm:w-px" />
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <input

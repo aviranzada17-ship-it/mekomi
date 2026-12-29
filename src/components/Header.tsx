@@ -26,6 +26,9 @@ export function Header() {
           >
             {dark ? "☀️" : "🌙"}
           </button>
+          <Link to="/deals" className="hidden text-sm font-semibold text-ink/80 hover:text-spring sm:inline">
+            הטבות
+          </Link>
           <Link to="/jobs" className="hidden text-sm font-semibold text-ink/80 hover:text-spring sm:inline">
             דרושים
           </Link>

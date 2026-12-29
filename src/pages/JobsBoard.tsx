@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useUser } from "../context/UserContext";
 import { matchesSettlementFilter, settlementLabel } from "../data/settlements";
-import { SettlementOptions } from "../components/SettlementOptions";
+import { SettlementPicker } from "../components/SettlementPicker";
 import { telLink, whatsappLink } from "../lib/format";
 import { Button } from "../components/ui/Button";
 import { Footer } from "../components/Footer";
@@ -89,10 +89,7 @@ export function JobsBoard() {
           placeholder="חיפוש לפי תפקיד או מילת מפתח..."
           className="input min-w-0 flex-1"
         />
-        <select value={settlementId} onChange={(e) => setSettlementId(e.target.value)} className="input sm:w-auto">
-          <option value="">כל היישובים</option>
-          <SettlementOptions withRegions />
-        </select>
+        <SettlementPicker value={settlementId} onChange={setSettlementId} allLabel="כל היישובים" withRegions className="sm:w-44" />
         <select value={employmentType} onChange={(e) => setEmploymentType(e.target.value)} className="input sm:w-auto">
           <option value="">כל סוגי המשרה</option>
           {EMPLOYMENT_TYPES.map((t) => (

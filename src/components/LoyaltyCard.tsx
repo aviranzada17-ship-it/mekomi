@@ -35,7 +35,7 @@ export function LoyaltyCard({ business }: { business: Business }) {
         </div>
       ) : (
         <p className="mt-2 text-xs text-muted">
-          עוד {goal - stamps} הזמנות/תורים ל"{business.loyaltyReward}" חינם - כל הזמנה מוסיפה חותמת אוטומטית.
+          עוד {goal - stamps} הזמנות או תורים ומקבלים: {business.loyaltyReward}. כל הזמנה מוסיפה חותמת אוטומטית.
         </p>
       )}
     </div>
