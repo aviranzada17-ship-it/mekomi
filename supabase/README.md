@@ -10,7 +10,7 @@
 ## מה שאתה צריך לעשות (חד פעמי)
 
 1. **צור חשבון ופרויקט ב-Supabase**: היכנס ל-https://supabase.com, הירשם (חינמי), ולחץ
-   "New project". תן לו שם (לדוגמה `mekomi-production`) ובחר סיסמה למסד הנתונים (שמור אותה
+   "New project". תן לו שם (לדוגמה `merchav90-production`) ובחר סיסמה למסד הנתונים (שמור אותה
    במקום בטוח - לא צריך להזין אותה בקוד).
 2. **הרץ את קובץ הסכמה**: בלוח הבקרה של הפרויקט (Supabase Dashboard) → `SQL Editor` → `New
    query`. העתק את כל התוכן של [`migrations/0001_init.sql`](migrations/0001_init.sql) לשם
