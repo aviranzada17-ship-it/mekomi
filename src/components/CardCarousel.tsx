@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import clsx from "clsx";
 
 function ArrowButton({ direction, onClick }: { direction: "prev" | "next"; onClick: () => void }) {
@@ -7,7 +8,7 @@ function ArrowButton({ direction, onClick }: { direction: "prev" | "next"; onCli
       type="button"
       onClick={onClick}
       aria-label={direction === "prev" ? "הקודם" : "הבא"}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink shadow-soft transition-colors hover:bg-plum hover:text-white"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink shadow-soft transition-colors hover:bg-palm hover:text-white"
     >
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
         {direction === "prev" ? <path d="M9 6l6 6-6 6" /> : <path d="M15 6l-6 6 6 6" />}
@@ -34,7 +35,8 @@ export function CardCarousel({
   const scrollBy = (dir: "prev" | "next") => {
     const el = scrollerRef.current;
     if (!el) return;
-    const amount = el.clientWidth * 0.85 * (dir === "next" ? 1 : -1);
+    // the page is RTL: moving forward means scrolling left
+    const amount = el.clientWidth * 0.85 * (dir === "next" ? -1 : 1);
     el.scrollBy({ left: amount, behavior: "smooth" });
   };
 
@@ -43,7 +45,7 @@ export function CardCarousel({
       <div className="mb-4 flex items-end justify-between">
         <div>
           {eyebrow && (
-            <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-coral">
+            <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-spring">
               <span>✨</span>
               {eyebrow}
             </div>
@@ -52,9 +54,9 @@ export function CardCarousel({
         </div>
         <div className="flex items-center gap-2">
           {linkTo && linkLabel && (
-            <a href={linkTo} className="hidden text-sm font-semibold text-coral sm:inline">
+            <Link to={linkTo} className="hidden text-sm font-semibold text-spring sm:inline">
               {linkLabel} ←
-            </a>
+            </Link>
           )}
           <div className="hidden gap-1.5 sm:flex">
             <ArrowButton direction="prev" onClick={() => scrollBy("prev")} />
@@ -74,9 +76,9 @@ export function CardCarousel({
       </div>
 
       {linkTo && linkLabel && (
-        <a href={linkTo} className="mt-3 block text-center text-sm font-semibold text-coral sm:hidden">
+        <Link to={linkTo} className="mt-3 block text-center text-sm font-semibold text-spring sm:hidden">
           {linkLabel} ←
-        </a>
+        </Link>
       )}
     </section>
   );

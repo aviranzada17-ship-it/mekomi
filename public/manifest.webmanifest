@@ -4,12 +4,14 @@
   "description": "פלטפורמת הפרסום והמסחר המקומית של הבקעה, עמק המעיינות ועמק הירדן.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F9F7F4",
-  "theme_color": "#1E2220",
+  "background_color": "#F1F5F4",
+  "theme_color": "#15382F",
   "dir": "rtl",
   "lang": "he",
   "icons": [
     { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
-    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "maskable" }
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
   ]
 }

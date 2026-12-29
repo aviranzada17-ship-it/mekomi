@@ -22,7 +22,7 @@ export function respond(business: Business, message: string): string {
     return "אני ממליץ לבדוק את טווח המחירים של עסקים דומים באזור, ולהציג מבצע קטן לזמן מוגבל - זה מעלה משמעותית את שיעור ההמרה מצפיה להזמנה.";
   }
   if (m.includes("חשיפה") || m.includes("פרסום") || m.includes("לקוחות חדשים")) {
-    return "כדי להגדיל חשיפה: שתפו את הדף שלכם בקבוצת הוואטסאפ הקהילתית, ושקלו לעבור למנוי פרימיום - הוא מעניק מיקום מובלט ומקום בקרוסלת העסקים המומלצים בעמוד הבית.";
+    return "כדי להגדיל חשיפה: שתפו את הדף שלכם בקבוצות הוואטסאפ של היישוב, ושקלו לעבור למנוי פרימיום - הוא מעניק מיקום מובלט ומקום בקרוסלת העסקים המומלצים בעמוד הבית.";
   }
   if (m.includes("ביקור") || m.includes("דירוג")) {
     return "בקשו מלקוחות מרוצים להשאיר ביקורת מיד אחרי השירות או הרכישה - הכי יעיל לשלוח להם קישור ישיר דרך וואטסאפ תוך כמה שעות מהביקור.";
@@ -75,7 +75,7 @@ export function respondToCustomer(business: Business, message: string): string {
 
 export function proactiveTips(business: Business): string[] {
   const tips: string[] = [];
-  if (business.gallery.length < 3) tips.push("הוסיפו עוד תמונות לגלריה - זה מעלה אמון וקליקים.");
+  if ((business.photoUrls?.length ?? 0) < 3) tips.push("הוסיפו עוד תמונות לגלריה - זה מעלה אמון וקליקים.");
   if (business.reviewCount === 0) tips.push("עדיין אין ביקורות - שלחו ללקוחות קישור לדף וכתבו להם מה תרצו שידגישו.");
   if (!business.isPremium) tips.push("שקלו מנוי פרימיום כדי להופיע בקרוסלת העסקים המומלצים בעמוד הבית.");
   if (business.description.length < 80) tips.push("התיאור המלא קצר - תיאור עשיר יותר עוזר ללקוחות להבין מה אתם מציעים.");

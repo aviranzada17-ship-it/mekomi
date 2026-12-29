@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Hero } from "../components/Hero";
+import { RouteStrip } from "../components/RouteStrip";
 import { StoriesRow } from "../components/StoriesRow";
 import { CommunityUpdates } from "../components/CommunityUpdates";
 import { AdCarousel } from "../components/AdCarousel";
@@ -43,16 +44,17 @@ export function Home() {
   return (
     <>
       <Hero />
+      <RouteStrip />
       <StoriesRow />
       <CommunityUpdates />
 
-      <section className="mx-auto max-w-5xl px-4">
+      <section className="mx-auto max-w-5xl px-4 pt-6">
         <Link
           to="/community"
           className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-soft hover:brightness-95"
         >
           <span className="text-sm font-bold text-ink">📋 לוח קהילתי - אבדות ומציאות, טרמפים ויד שנייה</span>
-          <span className="text-sm font-semibold text-coral">כניסה ←</span>
+          <span className="text-sm font-semibold text-spring">כניסה ←</span>
         </Link>
       </section>
 
@@ -71,7 +73,7 @@ export function Home() {
       <section className="mx-auto max-w-5xl px-4 py-8">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-xl font-bold text-ink">קטגוריות</h2>
-          <Link to="/search" className="text-sm font-semibold text-coral">כל הקטגוריות ←</Link>
+          <Link to="/search" className="text-sm font-semibold text-spring">כל הקטגוריות ←</Link>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {categories
@@ -105,13 +107,13 @@ export function Home() {
       <section className="mx-auto max-w-5xl px-4 py-8">
         <div className="mb-4 flex items-end justify-between">
           <div>
-            <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-coral">
+            <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-spring">
               <span>💼</span>
               תעסוקה
             </div>
             <h2 className="font-display text-xl font-bold text-ink">דרושים באזור</h2>
           </div>
-          <Link to="/jobs" className="hidden text-sm font-semibold text-coral sm:inline">ללוח הדרושים המלא ←</Link>
+          <Link to="/jobs" className="hidden text-sm font-semibold text-spring sm:inline">ללוח הדרושים המלא ←</Link>
         </div>
 
         {recentJobs.length > 0 ? (
@@ -136,7 +138,7 @@ export function Home() {
 
       <section className="mx-auto max-w-5xl px-4 py-10">
         <div className="rounded-[22px] bg-surface p-6 shadow-soft sm:p-8">
-          <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-coral">
+          <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-spring">
             <span>💡</span>
             יועץ עסקי קטן, בלי התחייבות
           </div>
@@ -171,7 +173,7 @@ export function Home() {
             </Link>
             <button
               onClick={inviteBusiness}
-              className="text-sm font-bold text-coral hover:underline"
+              className="text-sm font-bold text-spring hover:underline"
             >
               📤 מכירים עסק שעדיין לא כאן? הזמינו אותם
             </button>

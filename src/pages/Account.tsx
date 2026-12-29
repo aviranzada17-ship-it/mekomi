@@ -80,7 +80,7 @@ export function Account() {
         <div className="min-w-0 flex-1">
           <div className="text-xs text-muted">הדרגה שלכם</div>
           <div className="text-lg font-bold text-ink">{level.label}</div>
-          <div className="text-sm font-semibold text-coral">{points} נקודות</div>
+          <div className="text-sm font-semibold text-spring">{points} נקודות</div>
           {nextLevel && (
             <div className="mt-1 text-xs text-muted">
               עוד {nextLevel.min - points} נקודות לדרגת "{nextLevel.label}" {nextLevel.icon}
@@ -190,12 +190,30 @@ export function Account() {
             {priceAlerts.map((a) => {
               const cat = categoryById(a.categoryId);
               const settlement = settlements.find((s) => s.id === a.settlementId);
+              const newMatches = businesses.filter((b) => {
+                if (b.categoryId !== a.categoryId || new Date(b.createdAt) <= new Date(a.createdAt)) return false;
+                if (a.settlementId && b.settlementId !== a.settlementId) return false;
+                const price = b.listingDetails?.price;
+                return a.maxPrice === undefined || price === undefined || price <= a.maxPrice;
+              }).length;
               return (
                 <div key={a.id} className="flex items-center justify-between rounded-xl bg-bg p-3">
                   <div className="text-sm text-ink">
                     {cat ? cat.name : a.categoryId}
                     {settlement && ` · ${settlement.name}`}
                     {a.maxPrice && ` · עד ₪${a.maxPrice}`}
+                    <div className="text-xs text-muted">
+                      {newMatches > 0 ? (
+                        <Link
+                          to={`/search?category=${a.categoryId}${a.settlementId ? `&settlement=${a.settlementId}` : ""}`}
+                          className="font-bold text-success"
+                        >
+                          {newMatches === 1 ? "תוצאה חדשה אחת" : `${newMatches} תוצאות חדשות`} מאז ששמרתם
+                        </Link>
+                      ) : (
+                        "עוד אין תוצאות חדשות"
+                      )}
+                    </div>
                   </div>
                   <button onClick={() => removePriceAlert(a.id)} className="text-xs text-muted">הסרה ✕</button>
                 </div>
@@ -254,7 +272,9 @@ export function Account() {
           <>
             <ul className="mb-3 space-y-1 text-sm text-ink">
               {myBusinesses.map((b) => (
-                <li key={b.id}>• {b.name}</li>
+                <li key={b.id}>
+                  <Link to={`/business/${b.id}`} className="font-semibold text-spring hover:underline">{b.name}</Link>
+                </li>
               ))}
             </ul>
             <Link to="/dashboard">

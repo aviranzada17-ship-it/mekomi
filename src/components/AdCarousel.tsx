@@ -4,7 +4,7 @@ import { categories, categoryById } from "../data/categories";
 import { settlementLabel } from "../data/settlements";
 import { imageForCategory } from "../lib/categoryImages";
 import { useBusinesses } from "../context/BusinessesContext";
-import { isVideoUrl } from "./AdMediaUploader";
+import { coverImage, isVideoUrl } from "../lib/businessImage";
 import type { Business } from "../types";
 
 // Scrolls on its own, but freezes in place for as long as a finger/cursor is on
@@ -73,7 +73,7 @@ function SlideFrame({
 // title + image/reel they wrote themselves. Every slide links to their page.
 function AdSlide({ business }: { business: Business }) {
   const category = categoryById(business.categoryId);
-  const mediaUrl = business.adMediaUrl ?? business.photoUrls?.[0] ?? imageForCategory(business.categoryId);
+  const mediaUrl = business.adMediaUrl ?? coverImage(business);
   const title = business.adTitle ?? business.name;
   const subtitle = business.adTitle
     ? business.name
@@ -85,7 +85,7 @@ function AdSlide({ business }: { business: Business }) {
       to={`/business/${business.id}`}
       media={{ url: mediaUrl, alt: business.name }}
       badge="📣 פרסומת"
-      badgeClassName="bg-gold text-ink"
+      badgeClassName="bg-gold text-basalt"
       title={title}
       subtitle={subtitle}
     />
@@ -106,7 +106,7 @@ function CtaSlide({ index }: { index: number }) {
       to="/dashboard"
       media={{ url: imageForCategory(category.id), alt: "" }}
       badge="✨ הצטרפו"
-      badgeClassName="bg-coral text-white"
+      badgeClassName="bg-action text-white"
       title={cta.title}
       subtitle={cta.subtitle}
     />
@@ -116,7 +116,8 @@ function CtaSlide({ index }: { index: number }) {
 // No one has claimed a slot yet — show the pitch itself as the carousel so a
 // business owner sees exactly what featured placement looks like.
 function OpenSlotsCarousel() {
-  const loop = [...CTA_SLIDES, ...CTA_SLIDES, ...CTA_SLIDES];
+  // an even number of repeats, so the -50% loop lands on an identical frame
+  const loop = [...CTA_SLIDES, ...CTA_SLIDES, ...CTA_SLIDES, ...CTA_SLIDES];
   return (
     <Marquee>
       {loop.map((_, i) => (

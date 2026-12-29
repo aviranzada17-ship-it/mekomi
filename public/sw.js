@@ -1,4 +1,4 @@
-const CACHE_NAME = "mekomi-v2";
+const CACHE_NAME = "merchav90-v3";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -52,7 +52,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "מקומי", body: "", url: "/" };
+  let data = { title: "מרחב 90", body: "", url: "/" };
   try {
     data = { ...data, ...event.data.json() };
   } catch {
@@ -62,8 +62,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/icon.svg",
-      badge: "/icon.svg",
+      icon: "/icon-192.png",
+      badge: "/badge-96.png",
       data: { url: data.url || "/" },
     })
   );

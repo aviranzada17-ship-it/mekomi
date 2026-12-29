@@ -38,17 +38,21 @@ export const featuredBusinesses = businesses.filter((b) => b.isPremium).slice(0,
 
 export const businessById = (id: string) => businesses.find((b) => b.id === id);
 
-export const isOpenNow = (business: Business): boolean => {
-  if (!business.openingHours.length) return false;
-  const now = new Date();
+export const isOpenNow = (business: Pick<Business, "openingHours">, now: Date = new Date()): boolean => {
   const day = now.getDay();
+  const yesterday = (day + 6) % 7;
   const current = now.getHours() * 60 + now.getMinutes();
+  const minutes = (time: string) => {
+    const [h, m] = time.split(":").map(Number);
+    return h * 60 + m;
+  };
   return business.openingHours.some((range) => {
-    if (range.day !== day) return false;
-    const [oh, om] = range.open.split(":").map(Number);
-    const [ch, cm] = range.close.split(":").map(Number);
-    const open = oh * 60 + om;
-    const close = ch * 60 + cm;
-    return current >= open && current <= close;
+    const open = minutes(range.open);
+    const close = minutes(range.close);
+    // closing at or before the opening hour means it runs past midnight
+    if (close <= open) {
+      return (range.day === day && current >= open) || (range.day === yesterday && current < close);
+    }
+    return range.day === day && current >= open && current < close;
   });
 };

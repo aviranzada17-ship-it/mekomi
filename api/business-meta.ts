@@ -52,8 +52,11 @@ export default async function handler(req: any, res: any) {
       html = setMetaTag(html, "property", "og:title", title);
       html = setMetaTag(html, "property", "og:description", description);
       html = setMetaTag(html, "property", "og:url", pageUrl);
-      html = setMetaTag(html, "name", "twitter:card", photo ? "summary_large_image" : "summary");
-      if (photo) html = setMetaTag(html, "property", "og:image", photo);
+      if (photo) {
+        html = setMetaTag(html, "property", "og:image", photo);
+        // the size tags describe the default image, not this one
+        html = html.replace(/\s*<meta property="og:image:(width|height)" content=".*?"\s*\/>/g, "");
+      }
     }
   } catch {
     // Supabase hiccup or malformed id - fall back to the unmodified shell below.

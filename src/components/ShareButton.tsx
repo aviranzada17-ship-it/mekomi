@@ -3,7 +3,9 @@ export function ShareButton({ text, tone = "light" }: { text: string; tone?: "li
     const url = `${window.location.origin}${window.location.pathname}`;
     const message = `${text}\n${url}`;
     if (navigator.share) {
-      navigator.share({ title: text, url }).catch(() => {
+      navigator.share({ title: text, url }).catch((error: unknown) => {
+        // closing the share sheet is a choice, not a failure
+        if (error instanceof DOMException && error.name === "AbortError") return;
         window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
       });
     } else {

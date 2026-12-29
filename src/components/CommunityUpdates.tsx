@@ -17,7 +17,7 @@ export function CommunityUpdates() {
             <div className="min-w-0">
               <div className="truncate text-sm font-bold text-ink">{u.title}</div>
               <p className="mt-0.5 line-clamp-2 text-xs text-muted">{u.body}</p>
-              <div className="mt-1 text-[11px] font-semibold text-coral">{u.source}</div>
+              <div className="mt-1 text-[11px] font-semibold text-spring">{u.source}</div>
             </div>
           </div>
         ))}

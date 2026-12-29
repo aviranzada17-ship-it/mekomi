@@ -15,7 +15,7 @@ export function CategoryCard({ category, count }: { category: Category; count: n
       />
       <div className="absolute inset-0 bg-black/30 transition-colors group-hover:bg-black/40" />
       <div className="relative z-10 text-sm font-bold leading-tight">{category.name}</div>
-      <div className="relative z-10 text-xs opacity-85">{count} עסקים</div>
+      <div className="relative z-10 text-xs opacity-85">{count === 0 ? "מקום לעסק ראשון" : count === 1 ? "עסק אחד" : `${count} עסקים`}</div>
     </Link>
   );
 }

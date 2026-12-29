@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "./ui/Button";
 import { useDarkMode } from "../lib/useDarkMode";
+import { Logo } from "./Logo";
 import { EmergencyButton } from "./EmergencyButton";
 
 export function Header() {
@@ -10,14 +11,12 @@ export function Header() {
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
         <Link to="/" className="flex items-center gap-2.5">
           <span className="flex flex-col leading-tight">
-            <span className="font-display text-lg font-bold text-ink">
-              מרחב 90<span className="text-coral">.</span>
-            </span>
-            <span className="text-[11px] font-medium text-muted">מהבקעה ועד הכנרת</span>
+            <Logo />
+            <span className="mt-1 whitespace-nowrap text-[11px] font-medium text-muted">מהבקעה ועד הכנרת</span>
           </span>
         </Link>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           <EmergencyButton />
           <button
             onClick={toggleDark}
@@ -27,17 +26,17 @@ export function Header() {
           >
             {dark ? "☀️" : "🌙"}
           </button>
-          <Link to="/jobs" className="hidden text-sm font-semibold text-ink/80 hover:text-coral sm:inline">
+          <Link to="/jobs" className="hidden text-sm font-semibold text-ink/80 hover:text-spring sm:inline">
             דרושים
           </Link>
-          <Link to="/community" className="hidden text-sm font-semibold text-ink/80 hover:text-coral sm:inline">
+          <Link to="/community" className="hidden text-sm font-semibold text-ink/80 hover:text-spring sm:inline">
             לוח קהילתי
           </Link>
-          <Link to="/dashboard" className="hidden text-sm font-semibold text-ink/80 hover:text-coral sm:inline">
+          <Link to="/dashboard" className="hidden text-sm font-semibold text-ink/80 hover:text-spring sm:inline">
             ניהול העסק
           </Link>
           <Link to="/new-business">
-            <Button size="sm">+ הוספת עסק חדש</Button>
+            <Button size="sm" className="whitespace-nowrap">+ הוספת עסק</Button>
           </Link>
         </div>
       </div>

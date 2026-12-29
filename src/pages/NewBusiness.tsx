@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { categories } from "../data/categories";
-import { settlements, settlementById, OTHER_SETTLEMENT_ID } from "../data/settlements";
+import { settlementById, OTHER_SETTLEMENT_ID } from "../data/settlements";
 import { standardHours } from "../data/businesses";
 import { useBusinesses } from "../context/BusinessesContext";
 import { generateAiDraft, newBusinessId } from "../lib/aiAgent";
@@ -10,6 +10,10 @@ import { Button } from "../components/ui/Button";
 import { BusinessCard } from "../components/BusinessCard";
 import { LocationPicker } from "../components/LocationPicker";
 import { PhotoUploader } from "../components/PhotoUploader";
+import { OpeningHoursEditor } from "../components/OpeningHoursEditor";
+import { SettlementOptions } from "../components/SettlementOptions";
+import { DEFAULT_CENTER } from "../lib/geo";
+import { isValidPhone } from "../lib/format";
 
 export function NewBusiness() {
   const navigate = useNavigate();
@@ -20,16 +24,16 @@ export function NewBusiness() {
   const [categoryId, setCategoryId] = useState(
     categories.find((c) => c.id === params.get("category"))?.id ?? categories[0].id
   );
-  const [settlementId, setSettlementId] = useState(settlements[0].id);
+  const [settlementId, setSettlementId] = useState("");
   const [customSettlementName, setCustomSettlementName] = useState("");
   const isOtherSettlement = settlementId === OTHER_SETTLEMENT_ID;
   const [rawDescription, setRawDescription] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [address, setAddress] = useState("");
-  const firstSettlement = settlementById(settlements[0].id)!;
-  const [lat, setLat] = useState(firstSettlement.lat);
-  const [lng, setLng] = useState(firstSettlement.lng);
+  const [lat, setLat] = useState(DEFAULT_CENTER[0]);
+  const [lng, setLng] = useState(DEFAULT_CENTER[1]);
+  const [openingHours, setOpeningHours] = useState(standardHours);
   const [wantsGrowthContact, setWantsGrowthContact] = useState(false);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [offerText, setOfferText] = useState("");
@@ -75,10 +79,20 @@ export function NewBusiness() {
   const category = categories.find((c) => c.id === categoryId)!;
   const isListing = category.template === "listing";
   const isJobListing = category.listingKind === "job";
-  const canGenerate =
-    name.trim().length > 1 &&
-    (isListing || rawDescription.trim().length > 5) &&
-    (!isOtherSettlement || customSettlementName.trim().length > 1);
+  const missing = [
+    name.trim().length < 2 && (isListing ? "כותרת" : "שם העסק"),
+    (isOtherSettlement ? customSettlementName.trim().length < 2 : !settlementId) && "יישוב",
+    !isListing && rawDescription.trim().length < 6 && "תיאור קצר",
+    !isValidPhone(phone) && "מספר טלפון תקין",
+  ].filter(Boolean) as string[];
+  const canGenerate = missing.length === 0;
+
+  // The draft's items (menu / services / products) belong to one category type.
+  const handleCategoryChange = (id: string) => {
+    setCategoryId(id);
+    setDraftReady(false);
+    setListingPaying(false);
+  };
 
   const listingDetails = useMemo(() => {
     if (!isListing) return undefined;
@@ -103,11 +117,11 @@ export function NewBusiness() {
       template: category.template,
       settlementId: effectiveSettlementId,
       settlementName: effectiveSettlementName,
-      shortDescription: rawDescription || "כאן תופיע תקציר קצר של העסק",
-      description: description || "כאן תופיע התקציר המלא שה-AI יבנה עבורכם",
+      shortDescription: rawDescription || "כאן יופיע תקציר קצר של העסק",
+      description: description || "כאן יופיע התיאור המלא",
       phone: phone || "050-0000000",
       whatsapp: whatsapp || "972500000000",
-      address: address || effectiveSettlementName || settlements.find((s) => s.id === settlementId)?.name || "",
+      address: address || effectiveSettlementName || settlementById(settlementId)?.name || "",
       lat,
       lng,
       rating: 0,
@@ -118,7 +132,7 @@ export function NewBusiness() {
       isPremium: false,
       wantsGrowthContact,
       coverColor: category.image,
-      openingHours: standardHours,
+      openingHours: isListing ? [] : openingHours,
       menu,
       services,
       products,
@@ -151,6 +165,8 @@ export function NewBusiness() {
       listingDetails,
       photoUrls,
       offerText,
+      openingHours,
+      isListing,
     ]
   );
 
@@ -194,7 +210,20 @@ export function NewBusiness() {
         until.setDate(until.getDate() + 30);
         finalListingDetails = { ...finalListingDetails, publishedUntil: until.toISOString() };
       }
-      const finalBusiness: Business = { ...previewBusiness, id, listingDetails: finalListingDetails };
+      // previewBusiness fills blanks with sample text; publish only what was typed.
+      const finalBusiness: Business = {
+        ...previewBusiness,
+        id,
+        name: name.trim(),
+        shortDescription: rawDescription.trim(),
+        description: description.trim(),
+        phone: phone.trim(),
+        whatsapp: whatsapp.trim() || phone.trim(),
+        menu: menu.filter((i) => i.name.trim()),
+        services: services.filter((i) => i.name.trim()),
+        products: products.filter((i) => i.name.trim()),
+        listingDetails: finalListingDetails,
+      };
       await addBusiness(finalBusiness);
       setPublished(id);
     } catch (e) {
@@ -234,7 +263,7 @@ export function NewBusiness() {
           ? "כמה פרטים קצרים ואנחנו נעזור לכם לנסח מודעה מלאה שתוכלו לערוך ולפרסם מיד."
           : "כמה פרטים קצרים ואנחנו נלווה אתכם צעד-צעד לדף עסק מלא שתוכלו לערוך ולפרסם מיד."}
       </p>
-      <div className="mt-3 flex items-start gap-2 rounded-xl bg-coral/10 p-3 text-sm text-ink">
+      <div className="mt-3 flex items-start gap-2 rounded-xl bg-spring/10 p-3 text-sm text-ink">
         <span className="text-lg">🤝</span>
         <span>
           לא לבד בתהליך - בכל שלב נסביר מה למלא ולמה, ותקבלו טיוטה ראשונית מוכנה לעריכה.{" "}
@@ -249,13 +278,13 @@ export function NewBusiness() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={isJobListing ? (seeking ? 'לדוגמה: "מחפש/ת עבודה כחשמלאי/ת"' : 'לדוגמה: "דרוש/ה חשמלאי/ת"') : isListing ? 'לדוגמה: "דירת 4 חדרים להשכרה בשילה"' : 'לדוגמה: "פיצה הגבעה"'}
+              placeholder={isJobListing ? (seeking ? 'לדוגמה: "מחפש/ת עבודה כחשמלאי/ת"' : 'לדוגמה: "דרוש/ה חשמלאי/ת"') : isListing ? 'לדוגמה: "דירת 4 חדרים להשכרה בטירת צבי"' : 'לדוגמה: "הקפה של המעיין"'}
               className="input"
             />
           </Field>
 
           <Field label="קטגוריה">
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="input">
+            <select value={categoryId} onChange={(e) => handleCategoryChange(e.target.value)} className="input">
               <optgroup label="עסקים">
                 {categories.filter((c) => c.template !== "listing").map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -275,14 +304,14 @@ export function NewBusiness() {
                 <button
                   type="button"
                   onClick={() => setSeeking(false)}
-                  className={`input flex-1 text-sm font-semibold ${!seeking ? "ring-2 ring-coral" : ""}`}
+                  className={`input flex-1 text-sm font-semibold ${!seeking ? "ring-2 ring-spring" : ""}`}
                 >
                   מציעים משרה
                 </button>
                 <button
                   type="button"
                   onClick={() => setSeeking(true)}
-                  className={`input flex-1 text-sm font-semibold ${seeking ? "ring-2 ring-coral" : ""}`}
+                  className={`input flex-1 text-sm font-semibold ${seeking ? "ring-2 ring-spring" : ""}`}
                 >
                   מחפש/ת עבודה
                 </button>
@@ -292,16 +321,15 @@ export function NewBusiness() {
 
           <Field label="יישוב">
             <select value={settlementId} onChange={(e) => handleSettlementChange(e.target.value)} className="input">
-              {settlements.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
+              <option value="">בחרו יישוב</option>
+              <SettlementOptions />
               <option value={OTHER_SETTLEMENT_ID}>היישוב שלי לא ברשימה...</option>
             </select>
             {isOtherSettlement && (
               <input
                 value={customSettlementName}
                 onChange={(e) => setCustomSettlementName(e.target.value)}
-                placeholder='שם היישוב שלכם, לדוגמה: "מצפה יריחו"'
+                placeholder='שם היישוב שלכם, לדוגמה: "בית אלפא"'
                 className="input mt-2"
               />
             )}
@@ -388,7 +416,7 @@ export function NewBusiness() {
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="טלפון"><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="050-1234567" className="input" /></Field>
-            <Field label="וואטסאפ"><input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="972501234567" className="input" /></Field>
+            <Field label="וואטסאפ"><input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="ריק = אותו מספר" className="input" /></Field>
           </div>
           <Field label="כתובת"><input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="רחוב ומספר / תיאור מיקום" className="input" /></Field>
 
@@ -436,14 +464,19 @@ export function NewBusiness() {
           </label>
 
           {!draftReady ? (
+            <div>
             <Button fullWidth size="lg" disabled={!canGenerate || generating} onClick={handleGenerate}>
               {generating ? "בונים לכם טיוטה ראשונית..." : isListing ? "✨ הכינו לי טיוטה למודעה" : "✨ הכינו לי טיוטה לדף העסק"}
             </Button>
+            {missing.length > 0 && (
+              <p className="mt-2 text-center text-xs text-muted">כדי להמשיך חסרים: {missing.join(", ")}</p>
+            )}
+            </div>
           ) : (
             <div className="space-y-4 rounded-2xl bg-surface p-4 shadow-soft">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-ink">הטיוטה שלכם - ממתינה לעריכה שלכם</h3>
-                <button onClick={handleGenerate} className="text-xs font-bold text-coral">🔁 יצירה חדשה</button>
+                <button onClick={handleGenerate} className="text-xs font-bold text-spring">🔁 יצירה חדשה</button>
               </div>
 
               <Field label="תיאור מלא">
@@ -451,13 +484,21 @@ export function NewBusiness() {
               </Field>
 
               {menu.length > 0 && (
-                <OfferEditor title="פריטי תפריט" items={menu} onChange={(i, patch) => updateOfferName("menu", i, patch)} />
+                <OfferEditor title="פריטי תפריט" examples={["חלה מתוקה", "מאפה תמרים", "קפה הפוך"]} items={menu} onChange={(i, patch) => updateOfferName("menu", i, patch)} />
               )}
               {services.length > 0 && (
-                <OfferEditor title="שירותים" items={services} onChange={(i, patch) => updateOfferName("services", i, patch)} showDuration />
+                <OfferEditor title="שירותים" examples={["טיפול ראשון", "טיפול מלא", "ייעוץ קצר"]} items={services} onChange={(i, patch) => updateOfferName("services", i, patch)} showDuration />
               )}
               {products.length > 0 && (
-                <OfferEditor title="מוצרים" items={products} onChange={(i, patch) => updateOfferName("products", i, patch)} />
+                <OfferEditor title="מוצרים" examples={["מארז תמרים", "שמן זית", "סלסלת מתנה"]} items={products} onChange={(i, patch) => updateOfferName("products", i, patch)} />
+              )}
+
+              {!isListing && (
+                <div>
+                  <div className="mb-1 text-sm font-semibold text-ink">שעות פתיחה</div>
+                  <p className="mb-2 text-xs text-muted">אלה שעות לדוגמה. עדכנו אותן לשעות שלכם, הן קובעות מתי תופיעו כ"פתוח עכשיו".</p>
+                  <OpeningHoursEditor hours={openingHours} onChange={setOpeningHours} />
+                </div>
               )}
 
               <label className="flex cursor-pointer items-start gap-2 rounded-xl bg-bg p-3 text-xs text-ink">
@@ -469,14 +510,14 @@ export function NewBusiness() {
                 />
                 <span>
                   קראתי ואני מסכים/ה ל
-                  <Link to="/terms" target="_blank" className="font-bold text-coral underline">
+                  <Link to="/terms" target="_blank" className="font-bold text-spring underline">
                     תקנון רישום עסקים
                   </Link>
                   , לרבות האחריות המלאה שלי לתוכן שאני מפרסם ולמעבר לפרסום בתשלום החל מ-10.3.2027.
                 </span>
               </label>
 
-              {isListing ? (
+              {isListing && !isJobListing ? (
                 listingPaying ? (
                   <div className="space-y-2 rounded-xl bg-bg p-3">
                     <p className="text-sm text-ink">
@@ -509,7 +550,8 @@ export function NewBusiness() {
 
         <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
           <div className="mb-2 text-sm font-bold text-muted">תצוגה מקדימה חיה</div>
-          <BusinessCard business={previewBusiness} />
+          {/* inert: tapping the sample card must not like it or log a lead */}
+          <div inert><BusinessCard business={previewBusiness} /></div>
         </div>
       </div>
     </div>
@@ -528,37 +570,46 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function OfferEditor({
   title,
   items,
+  examples,
   onChange,
   showDuration,
 }: {
   title: string;
+  examples: string[];
   items: (MenuItem | ServiceItem | Product)[];
   onChange: (index: number, patch: Record<string, unknown>) => void;
   showDuration?: boolean;
 }) {
   return (
     <div>
-      <div className="mb-1 text-sm font-semibold text-ink">{title}</div>
+      <div className="text-sm font-semibold text-ink">{title}</div>
+      <p className="mb-2 text-xs text-muted">
+        שם ומחיר בשקלים{showDuration && ", ומשך בדקות"}. שורה בלי שם לא תפורסם, ואפשר להוסיף עוד מניהול העסק.
+      </p>
       <div className="space-y-2">
         {items.map((item, i) => (
           <div key={item.id} className="flex min-w-0 items-center gap-2">
             <input
               value={item.name}
+              placeholder={`לדוגמה: ${examples[i] ?? examples[0]}`}
+              aria-label="שם"
               onChange={(e) => onChange(i, { name: e.target.value })}
               className="input min-w-0 flex-1"
             />
             <input
               type="number"
-              value={item.price}
+              value={item.price || ""}
+              placeholder="₪"
+              aria-label="מחיר"
               onChange={(e) => onChange(i, { price: Number(e.target.value) })}
-              className="input w-16 shrink-0"
+              className="input input-compact w-16 shrink-0"
             />
             {showDuration && "durationMinutes" in item && (
               <input
                 type="number"
                 value={(item as ServiceItem).durationMinutes}
                 onChange={(e) => onChange(i, { durationMinutes: Number(e.target.value) })}
-                className="input w-14 shrink-0"
+                className="input input-compact w-14 shrink-0"
                 title="דקות"
               />
             )}

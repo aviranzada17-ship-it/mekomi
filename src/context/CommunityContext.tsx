@@ -5,14 +5,15 @@ import type { CommunityPost } from "../types";
 
 interface CommunityContextValue {
   posts: CommunityPost[];
-  addPost: (post: Omit<CommunityPost, "id" | "createdAt">) => void;
-  removePost: (id: string) => void;
+  addPost: (post: Omit<CommunityPost, "id" | "createdAt">) => Promise<void>;
+  removePost: (id: string) => Promise<void>;
 }
 
 const CommunityContext = createContext<CommunityContextValue | null>(null);
 
 function mapRow(row: Record<string, unknown>): CommunityPost {
   return {
+    authorId: row.author_id as string,
     id: row.id as string,
     type: row.type as CommunityPost["type"],
     title: row.title as string,
@@ -45,9 +46,9 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
       });
   }, [ready]);
 
-  const addPost = (post: Omit<CommunityPost, "id" | "createdAt">) => {
-    if (!userId) return;
-    void supabase
+  const addPost = async (post: Omit<CommunityPost, "id" | "createdAt">) => {
+    if (!userId) throw new Error("עדיין מתחברים לשרת - נסו שוב בעוד רגע");
+    const { data, error } = await supabase
       .from("community_posts")
       .insert({
         author_id: userId,
@@ -59,22 +60,18 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
         event_date: post.eventDate ?? null,
       })
       .select()
-      .single()
-      .then(({ data, error }) => {
-        if (error || !data) {
-          console.error("Failed to add community post:", error?.message); // eslint-disable-line no-console
-          return;
-        }
-        setPosts((prev) => [mapRow(data as Record<string, unknown>), ...prev]);
-        void supabase.functions.invoke("send-push", {
-          body: { kind: "community_post", postId: (data as Record<string, unknown>).id },
-        });
-      });
+      .single();
+    if (error || !data) throw new Error(error?.message ?? "הפרסום נכשל, נסו שוב.");
+    setPosts((prev) => [mapRow(data as Record<string, unknown>), ...prev]);
+    void supabase.functions.invoke("send-push", {
+      body: { kind: "community_post", postId: (data as Record<string, unknown>).id },
+    });
   };
 
-  const removePost = (id: string) => {
+  const removePost = async (id: string) => {
+    const { error } = await supabase.from("community_posts").delete().eq("id", id);
+    if (error) throw new Error(error.message);
     setPosts((prev) => prev.filter((p) => p.id !== id));
-    void supabase.from("community_posts").delete().eq("id", id);
   };
 
   return (

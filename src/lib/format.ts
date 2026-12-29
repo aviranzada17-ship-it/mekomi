@@ -11,10 +11,29 @@ export const formatViews = (views: number) => {
 const dayNames = ["יום א׳", "יום ב׳", "יום ג׳", "יום ד׳", "יום ה׳", "יום ו׳", "שבת"];
 export const dayName = (day: number) => dayNames[day] ?? "";
 
+// Owners type numbers every which way (050-1234567, +972 50..., 972...);
+// wa.me only accepts the bare international form.
+const toInternational = (phone: string): string => {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (digits.startsWith("0")) return `972${digits.slice(1)}`;
+  return digits;
+};
+
+export const isValidPhone = (phone: string): boolean => {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 9 && digits.length <= 15;
+};
+
 export const whatsappLink = (phone: string, text?: string) =>
-  `https://wa.me/${phone}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+  `https://wa.me/${toInternational(phone)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
-export const telLink = (phone: string) => `tel:${phone.replace(/\D/g, "")}`;
+export const telLink = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  return digits.startsWith("972") ? `tel:+${digits}` : `tel:${digits}`;
+};
 
-export const wazeLink = (address: string) =>
-  `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
+// Navigates to the pin the owner placed - a street name alone, without the
+// settlement, sends Waze to the wrong town.
+export const wazeLink = ({ lat, lng }: { lat: number; lng: number }) =>
+  `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;

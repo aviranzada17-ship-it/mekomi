@@ -26,7 +26,7 @@ export function CustomerChatWidget({ business }: { business: Business }) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-20 left-4 z-30 flex items-center gap-2 rounded-full bg-plum px-4 py-3 text-sm font-bold text-white shadow-float md:bottom-6"
+        className="fixed bottom-20 left-4 z-30 flex items-center gap-2 rounded-full bg-palm px-4 py-3 text-sm font-bold text-white shadow-float"
       >
         🤖 שאלו את מרחב 90 AI
       </button>
@@ -34,10 +34,10 @@ export function CustomerChatWidget({ business }: { business: Business }) {
   }
 
   return (
-    <div className="fixed inset-x-4 bottom-20 z-30 mx-auto max-w-sm overflow-hidden rounded-2xl bg-surface shadow-float md:bottom-6 md:left-4 md:inset-x-auto">
-      <div className="flex items-center justify-between bg-plum px-4 py-3 text-white">
+    <div className="fixed inset-x-4 bottom-20 z-30 mx-auto max-w-sm overflow-hidden rounded-2xl bg-surface shadow-float md:left-4 md:inset-x-auto">
+      <div className="flex items-center justify-between bg-palm px-4 py-3 text-white">
         <span className="text-sm font-bold">🤖 שאלו על {business.name}</span>
-        <button onClick={() => setOpen(false)}>✕</button>
+        <button aria-label="סגירת הצ'אט" onClick={() => setOpen(false)}>✕</button>
       </div>
       <div className="max-h-64 space-y-2 overflow-y-auto p-3">
         {messages.length === 0 && (
@@ -47,7 +47,7 @@ export function CustomerChatWidget({ business }: { business: Business }) {
           <div
             key={m.id}
             className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${
-              m.role === "user" ? "mr-auto bg-plum text-white" : "ml-auto bg-bg text-ink"
+              m.role === "user" ? "mr-auto bg-palm text-white" : "ml-auto bg-bg text-ink"
             }`}
           >
             {m.text}

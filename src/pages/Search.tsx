@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { BusinessCard } from "../components/BusinessCard";
 import { Footer } from "../components/Footer";
-import { categories } from "../data/categories";
-import { settlements } from "../data/settlements";
+import { categories, categoryById } from "../data/categories";
+import { REGION_PREFIX, matchesSettlementFilter, settlementLabel } from "../data/settlements";
+import { SettlementOptions } from "../components/SettlementOptions";
 import { isOpenNow } from "../data/businesses";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useUser } from "../context/UserContext";
@@ -14,7 +15,7 @@ import clsx from "clsx";
 type SortKey = "relevance" | "rating" | "views" | "likes";
 
 export function Search() {
-  const { businesses } = useBusinesses();
+  const { businesses, loading } = useBusinesses();
   const { addPriceAlert } = useUser();
   const { addRequest } = usePropertyRequests();
   const [params, setParams] = useSearchParams();
@@ -43,16 +44,22 @@ export function Search() {
   const [featuredOnly, setFeaturedOnly] = useState(initialFilter === "featured");
   const [sort, setSort] = useState<SortKey>("relevance");
 
+  // The bottom nav and links switch category/view while this page stays mounted.
+  useEffect(() => setCategoryId(initialCategory), [initialCategory, isRealEstateView]);
+  const settlementParam = params.get("settlement") ?? "";
+  useEffect(() => setSettlementId(settlementParam), [settlementParam]);
+
   const results = useMemo(() => {
     let list = businesses.filter((b) => {
       if (categoryId && b.categoryId !== categoryId) return false;
       if (!categoryId && isRealEstateView && b.categoryId !== "rentals" && b.categoryId !== "sales") return false;
-      if (settlementId && b.settlementId !== settlementId) return false;
+      if (!matchesSettlementFilter(b.settlementId, settlementId)) return false;
       if (openOnly && b.template !== "listing" && !isOpenNow(b)) return false;
       if (featuredOnly && !b.isPremium) return false;
       if (query) {
-        const haystack = `${b.name} ${b.shortDescription} ${b.description}`.toLowerCase();
-        if (!haystack.includes(query.toLowerCase())) return false;
+        const haystack =
+          `${b.name} ${b.shortDescription} ${b.description} ${categoryById(b.categoryId)?.name ?? ""} ${settlementLabel(b)}`.toLowerCase();
+        if (!haystack.includes(query.trim().toLowerCase())) return false;
       }
       return true;
     });
@@ -78,11 +85,20 @@ export function Search() {
     setParams(next, { replace: true });
   };
 
+  const updateSettlement = (id: string) => {
+    setSettlementId(id);
+    const next = new URLSearchParams(params);
+    if (id) next.set("settlement", id);
+    else next.delete("settlement");
+    setParams(next, { replace: true });
+  };
+
   const saveAlert = () => {
     if (!categoryId) return;
     addPriceAlert({
       categoryId,
-      settlementId: settlementId || undefined,
+      // an alert covers one settlement or everywhere, not a whole region
+      settlementId: settlementId && !settlementId.startsWith(REGION_PREFIX) ? settlementId : undefined,
       maxPrice: alertMaxPrice ? Number(alertMaxPrice) : undefined,
     });
     setAlertSaved(true);
@@ -114,13 +130,14 @@ export function Search() {
   };
 
   return (
+    <>
     <div className="mx-auto max-w-5xl px-4 pb-10 pt-6">
       <h1 className="font-display mb-4 text-2xl font-bold text-ink">
         {isRealEstateView && !categoryId ? "דירות להשכרה ולמכירה" : "חיפוש עסקים ושירותים"}
       </h1>
 
       {isRealEstateView && (
-        <div className="mb-4 rounded-2xl bg-plum/10 p-4">
+        <div className="mb-4 rounded-2xl bg-palm/10 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="font-bold text-ink">🔍 מחפשים דירה?</div>
@@ -137,14 +154,14 @@ export function Search() {
                 <button
                   type="button"
                   onClick={() => setRequestKind("rent")}
-                  className={`input flex-1 text-sm font-semibold ${requestKind === "rent" ? "ring-2 ring-coral" : ""}`}
+                  className={`input flex-1 text-sm font-semibold ${requestKind === "rent" ? "ring-2 ring-spring" : ""}`}
                 >
                   להשכרה
                 </button>
                 <button
                   type="button"
                   onClick={() => setRequestKind("sale")}
-                  className={`input flex-1 text-sm font-semibold ${requestKind === "sale" ? "ring-2 ring-coral" : ""}`}
+                  className={`input flex-1 text-sm font-semibold ${requestKind === "sale" ? "ring-2 ring-spring" : ""}`}
                 >
                   לקנייה
                 </button>
@@ -155,9 +172,7 @@ export function Search() {
                 className="input"
               >
                 <option value="">כל היישובים</option>
-                {settlements.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
+                <SettlementOptions />
               </select>
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -202,7 +217,7 @@ export function Search() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="חפשו לפי שם עסק, קטגוריה או תיאור..."
-          className="w-full rounded-full border border-border bg-bg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-coral/40"
+          className="w-full rounded-full border border-border bg-bg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-spring/40"
         />
 
         <div className="flex flex-wrap gap-2">
@@ -210,7 +225,7 @@ export function Search() {
             onClick={() => updateCategory("")}
             className={clsx(
               "rounded-full px-3 py-1.5 text-xs font-bold",
-              categoryId === "" ? "bg-ink text-white" : "bg-bg text-muted"
+              categoryId === "" ? "bg-palm text-white" : "bg-bg text-muted"
             )}
           >
             הכל
@@ -221,7 +236,7 @@ export function Search() {
               onClick={() => updateCategory(c.id)}
               className={clsx(
                 "rounded-full px-3 py-1.5 text-xs font-bold",
-                categoryId === c.id ? "bg-ink text-white" : "bg-bg text-muted"
+                categoryId === c.id ? "bg-palm text-white" : "bg-bg text-muted"
               )}
             >
               {c.name}
@@ -232,13 +247,11 @@ export function Search() {
         <div className="flex flex-wrap items-center gap-3 pt-1 text-sm">
           <select
             value={settlementId}
-            onChange={(e) => setSettlementId(e.target.value)}
+            onChange={(e) => updateSettlement(e.target.value)}
             className="w-full rounded-full border border-border bg-bg px-3 py-1.5 text-sm sm:w-auto"
           >
             <option value="">כל היישובים</option>
-            {settlements.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
+            <SettlementOptions withRegions />
           </select>
 
           <select
@@ -274,7 +287,7 @@ export function Search() {
           {!alertOpen ? (
             <button
               onClick={() => setAlertOpen(true)}
-              className="text-sm font-bold text-plum"
+              className="text-sm font-bold text-spring"
             >
               🔔 הגדירו התראה על עסקים/מחירים חדשים בקטגוריה זו
             </button>
@@ -295,7 +308,7 @@ export function Search() {
         </div>
       )}
 
-      <p className="my-4 text-sm text-muted">{results.length} תוצאות</p>
+      <p className="my-4 text-sm text-muted">{loading ? "טוען..." : results.length === 1 ? "תוצאה אחת" : `${results.length} תוצאות`}</p>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {results.map((b) => (
@@ -303,11 +316,19 @@ export function Search() {
         ))}
       </div>
 
-      {results.length === 0 && (
-        <div className="py-16 text-center text-muted">לא נמצאו תוצאות מתאימות. נסו לשנות את הסינון.</div>
+      {!loading && results.length === 0 && (
+        <div className="py-12 text-center">
+          <p className="text-muted">
+            {businesses.length === 0
+              ? "עוד אין כאן עסקים. אפשר להיות הראשונים באזור."
+              : "אין תוצאות לסינון הזה. נסו יישוב אחר או את כל האזור."}
+          </p>
+          <Link to="/new-business" className="mt-3 inline-block"><Button size="sm">הוספת עסק חדש</Button></Link>
+        </div>
       )}
 
-      <Footer />
     </div>
+    <Footer />
+    </>
   );
 }

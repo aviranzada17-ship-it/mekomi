@@ -21,7 +21,7 @@ export function LoyaltyCard({ business }: { business: Business }) {
           <span
             key={i}
             className={`flex h-8 w-8 items-center justify-center rounded-full text-sm ${
-              i < stamps ? "bg-coral text-white" : "border border-dashed border-border text-muted"
+              i < stamps ? "bg-action text-white" : "border border-dashed border-border text-muted"
             }`}
           >
             {i < stamps ? "★" : ""}

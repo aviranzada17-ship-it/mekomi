@@ -17,7 +17,7 @@ export function EmergencyButton() {
         onClick={() => setOpen(true)}
         aria-label="מספרי חירום"
         title="מספרי חירום"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-coral/10 text-base text-coral transition-colors hover:bg-coral/20"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-spring/10 text-base text-spring transition-colors hover:bg-spring/20"
       >
         🚨
       </button>
@@ -44,7 +44,7 @@ export function EmergencyButton() {
                     className="flex items-center justify-between rounded-xl bg-bg px-4 py-3 text-sm font-bold text-ink hover:bg-border"
                   >
                     <span>{n.label}</span>
-                    <span className="text-coral">{n.number}</span>
+                    <span className="text-spring">{n.number}</span>
                   </a>
                 ))}
               </div>

@@ -1,23 +1,26 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useBusinesses } from "../context/BusinessesContext";
 import { categories, categoryById } from "../data/categories";
-import { settlementLabel } from "../data/settlements";
+import { settlementLabel, settlements } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
-import { imageForCategory } from "../lib/categoryImages";
-import { haversineKm, formatDistance, DEFAULT_CENTER } from "../lib/geo";
+import { coverImage } from "../lib/businessImage";
+import { haversineKm, formatDistance } from "../lib/geo";
 import clsx from "clsx";
+
+// Opens on the whole area, from the south of the valley up to the Kinneret.
+const REGION_BOUNDS = L.latLngBounds(settlements.map((s) => [s.lat, s.lng]));
 
 function makeIcon(premium: boolean, open: boolean) {
   return L.divIcon({
     className: "",
     html: `<div style="position:relative;width:38px;height:38px;">
-      ${open ? `<span style="position:absolute;inset:0;border-radius:999px;background:#4F7A52;opacity:0.55;animation:map-pulse 1.8s ease-out infinite;"></span>` : ""}
+      ${open ? `<span style="position:absolute;inset:0;border-radius:999px;background:var(--color-success-fill);opacity:0.55;animation:map-pulse 1.8s ease-out infinite;"></span>` : ""}
       <div style="
         position:relative;width:38px;height:38px;border-radius:999px;
-        background:${premium ? "#C46D51" : "#2C3E2D"};
+        background:${premium ? "var(--color-gold)" : "var(--color-action)"};
         box-shadow:0 4px 10px rgba(0,0,0,0.35);
         border:2px solid white;
       "></div>
@@ -44,16 +47,19 @@ function makeUserIcon() {
 
 function FlyToUser({ center }: { center: [number, number] | null }) {
   const map = useMap();
-  if (center) map.flyTo(center, 13, { duration: 1 });
+  useEffect(() => {
+    if (center) map.flyTo(center, 13, { duration: 1 });
+  }, [map, center]);
   return null;
 }
 
 export function MapPage() {
-  const { businesses } = useBusinesses();
+  const { businesses, loading } = useBusinesses();
   const navigate = useNavigate();
   const [categoryId, setCategoryId] = useState("");
   const [userPos, setUserPos] = useState<[number, number] | null>(null);
   const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState(false);
 
   const list = useMemo(() => {
     let items = businesses.filter((b) => b.template !== "listing");
@@ -71,24 +77,28 @@ export function MapPage() {
   const locateMe = () => {
     if (!navigator.geolocation) return;
     setLocating(true);
+    setLocateError(false);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setUserPos([pos.coords.latitude, pos.coords.longitude]);
         setLocating(false);
       },
-      () => setLocating(false),
+      () => {
+        setLocating(false);
+        setLocateError(true);
+      },
       { timeout: 8000 }
     );
   };
 
   return (
     <div className="flex h-[calc(100vh-64px)] flex-col pb-16">
-      <div className="flex gap-2 overflow-x-auto border-b border-border bg-surface p-3">
+      <div className="scroll-snap-x flex gap-2 overflow-x-auto border-b border-border bg-surface p-3">
         <button
           onClick={() => setCategoryId("")}
           className={clsx(
             "shrink-0 rounded-full px-3 py-1.5 text-xs font-bold",
-            categoryId === "" ? "bg-ink text-white" : "bg-bg text-muted"
+            categoryId === "" ? "bg-palm text-white" : "bg-bg text-muted"
           )}
         >
           הכל
@@ -101,7 +111,7 @@ export function MapPage() {
               onClick={() => setCategoryId(c.id)}
               className={clsx(
                 "shrink-0 rounded-full px-3 py-1.5 text-xs font-bold",
-                categoryId === c.id ? "bg-ink text-white" : "bg-bg text-muted"
+                categoryId === c.id ? "bg-palm text-white" : "bg-bg text-muted"
               )}
             >
               {c.name}
@@ -109,10 +119,10 @@ export function MapPage() {
           ))}
       </div>
 
-      <div className="relative flex-1">
+      {/* isolate: Leaflet uses z-indexes up to 1000, which would cover the bottom nav */}
+      <div className="relative isolate flex-1">
         <MapContainer
-          center={DEFAULT_CENTER}
-          zoom={11}
+          bounds={REGION_BOUNDS}
           scrollWheelZoom
           className="h-full w-full"
         >
@@ -134,16 +144,16 @@ export function MapPage() {
                 <Popup>
                   <div style={{ width: 180 }}>
                     <img
-                      src={imageForCategory(b.categoryId)}
+                      src={coverImage(b)}
                       alt={b.name}
                       style={{ width: "100%", height: 80, objectFit: "cover", borderRadius: 10, marginBottom: 6 }}
                     />
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{b.name}</div>
-                    <div style={{ fontSize: 12, color: "#6F6A5E" }}>
+                    <div style={{ fontSize: 12, color: "#566767" }}>
                       {category?.name} · {settlementName}
                     </div>
                     <div style={{ fontSize: 12, marginTop: 4 }}>
-                      {isOpenNow(b) ? "🟢 פתוח עכשיו" : "⚪ סגור כעת"}
+                      {b.openingHours.length > 0 && (isOpenNow(b) ? "🟢 פתוח עכשיו" : "⚪ סגור כעת")}
                     </div>
                     <button
                       onClick={() => navigate(`/business/${b.id}`)}
@@ -151,7 +161,7 @@ export function MapPage() {
                         marginTop: 8,
                         width: "100%",
                         borderRadius: 999,
-                        background: "#C46D51",
+                        background: "var(--color-action)",
                         color: "white",
                         border: "none",
                         padding: "6px 0",
@@ -173,9 +183,21 @@ export function MapPage() {
           onClick={locateMe}
           className="absolute bottom-4 left-4 z-[1000] flex h-12 w-12 items-center justify-center rounded-full bg-surface text-xl shadow-float"
           title="מצאו אותי"
+          aria-label="מצאו אותי"
         >
           {locating ? "⏳" : "🎯"}
         </button>
+        {locateError && (
+          <div className="absolute bottom-20 left-4 z-[1000] max-w-60 rounded-xl bg-surface p-3 text-xs text-ink shadow-float">
+            לא קיבלנו גישה למיקום. אפשר לאשר אותה בהגדרות הדפדפן ולנסות שוב.
+          </div>
+        )}
+        {!loading && list.length === 0 && (
+          <div className="absolute inset-x-4 top-4 z-[1000] mx-auto max-w-sm rounded-2xl bg-surface p-4 text-center text-sm text-ink shadow-float">
+            {categoryId ? "עוד אין עסקים בקטגוריה הזו על המפה." : "עוד אין עסקים על המפה."}{" "}
+            <Link to="/new-business" className="font-bold text-spring">הוסיפו את הראשון</Link>
+          </div>
+        )}
       </div>
 
       {userPos && (

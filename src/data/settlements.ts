@@ -72,6 +72,19 @@ export const settlements: Settlement[] = [
   { id: "tzemach", name: "צמח", region: "עמק הירדן", lat: 32.7049, lng: 35.5876 },
 ];
 
+export const REGIONS: Settlement["region"][] = ["בקעת הירדן", "עמק המעיינות", "עמק הירדן"];
+
+// Settlement filters can also hold a whole region, encoded as "region:<name>".
+export const REGION_PREFIX = "region:";
+
+export const matchesSettlementFilter = (settlementId: string, filter: string): boolean => {
+  if (!filter) return true;
+  if (filter.startsWith(REGION_PREFIX)) {
+    return settlementById(settlementId)?.region === filter.slice(REGION_PREFIX.length);
+  }
+  return settlementId === filter;
+};
+
 export const settlementById = (id: string) =>
   settlements.find((s) => s.id === id);
 

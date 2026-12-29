@@ -1,16 +1,14 @@
 import { useState } from "react";
 import { useCommunity } from "../context/CommunityContext";
 import { settlements } from "../data/settlements";
+import { useSession } from "../context/SessionContext";
+import { ConfirmDelete } from "../components/ConfirmDelete";
+import { SettlementOptions } from "../components/SettlementOptions";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/ui/Button";
-import { telLink } from "../lib/format";
+import { isValidPhone, telLink, whatsappLink } from "../lib/format";
 import type { CommunityPostType } from "../types";
 import clsx from "clsx";
-
-const toWhatsapp = (phone: string) => {
-  const digits = phone.replace(/\D/g, "");
-  return digits.startsWith("0") ? `972${digits.slice(1)}` : digits;
-};
 
 const TABS: { id: CommunityPostType; label: string; icon: string }[] = [
   { id: "lost-found", label: "אבדות ומציאות", icon: "🔎" },
@@ -20,11 +18,14 @@ const TABS: { id: CommunityPostType; label: string; icon: string }[] = [
 ];
 
 export function CommunityBoard() {
-  const { posts, addPost } = useCommunity();
+  const { posts, addPost, removePost } = useCommunity();
+  const { userId } = useSession();
   const [tab, setTab] = useState<CommunityPostType>("lost-found");
   const [composing, setComposing] = useState(false);
-  const [form, setForm] = useState({ title: "", body: "", settlementId: settlements[0].id, phone: "", eventDate: "" });
+  const [form, setForm] = useState({ title: "", body: "", settlementId: "", phone: "", eventDate: "" });
   const [posted, setPosted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   const isEvents = tab === "event";
   const filtered = posts.filter((p) => p.type === tab);
@@ -32,24 +33,37 @@ export function CommunityBoard() {
     filtered.sort((a, b) => new Date(a.eventDate ?? a.createdAt).getTime() - new Date(b.eventDate ?? b.createdAt).getTime());
   }
 
-  const submit = () => {
-    if (!form.title.trim() || !form.body.trim() || !form.phone.trim()) return;
-    if (isEvents && !form.eventDate) return;
-    addPost({
+  const incomplete =
+    !form.title.trim() || !form.body.trim() || !isValidPhone(form.phone) || !form.settlementId || (isEvents && !form.eventDate);
+
+  const submit = async () => {
+    if (incomplete || submitting) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      await addPost({
       type: tab,
       title: form.title.trim(),
       body: form.body.trim(),
       settlementId: form.settlementId,
       phone: form.phone.trim(),
-      eventDate: isEvents ? form.eventDate : undefined,
-    });
-    setForm({ title: "", body: "", settlementId: settlements[0].id, phone: "", eventDate: "" });
+      eventDate: isEvents ? new Date(form.eventDate).toISOString() : undefined,
+      });
+    } catch (e) {
+      console.error(e); // eslint-disable-line no-console
+      setError("הפרסום נכשל. בדקו את החיבור לאינטרנט ונסו שוב.");
+      return;
+    } finally {
+      setSubmitting(false);
+    }
+    setForm({ title: "", body: "", settlementId: "", phone: "", eventDate: "" });
     setComposing(false);
     setPosted(true);
     setTimeout(() => setPosted(false), 3000);
   };
 
   return (
+    <>
     <div className="mx-auto max-w-3xl px-4 py-8 pb-24">
       <h1 className="font-display text-2xl font-bold text-ink">📋 לוח קהילתי</h1>
       <p className="mt-1 text-sm text-muted">אבדות ומציאות, טרמפים, יד שנייה ואירועים - בין תושבי האזור</p>
@@ -64,7 +78,7 @@ export function CommunityBoard() {
             }}
             className={clsx(
               "rounded-full px-4 py-2 text-sm font-bold",
-              tab === t.id ? "bg-ink text-white" : "bg-surface text-muted"
+              tab === t.id ? "bg-palm text-white" : "bg-surface text-muted"
             )}
           >
             {t.icon} {t.label}
@@ -107,9 +121,8 @@ export function CommunityBoard() {
                 onChange={(e) => setForm((f) => ({ ...f, settlementId: e.target.value }))}
                 className="input"
               >
-                {settlements.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
+                <option value="">בחרו יישוב</option>
+                <SettlementOptions />
               </select>
               <input
                 value={form.phone}
@@ -122,13 +135,14 @@ export function CommunityBoard() {
               <Button
                 size="sm"
                 fullWidth
-                disabled={!form.title.trim() || !form.body.trim() || !form.phone.trim() || (isEvents && !form.eventDate)}
+                disabled={incomplete || submitting}
                 onClick={submit}
               >
-                פרסום
+                {submitting ? "מפרסם..." : "פרסום"}
               </Button>
               <button onClick={() => setComposing(false)} className="px-3 text-sm text-muted">ביטול</button>
             </div>
+            {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
           </div>
         )}
         {posted && <p className="mt-2 text-xs font-semibold text-success">✅ ההודעה פורסמה בלוח</p>}
@@ -149,7 +163,7 @@ export function CommunityBoard() {
                   <span className="text-xs text-muted">{settlement?.name}</span>
                 </div>
                 {p.eventDate && (
-                  <div className="mb-1 text-xs font-bold text-coral">
+                  <div className="mb-1 text-xs font-bold text-spring">
                     🗓️ {new Date(p.eventDate).toLocaleString("he-IL", { weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}
                   </div>
                 )}
@@ -159,19 +173,26 @@ export function CommunityBoard() {
                     <Button size="sm" variant="secondary" fullWidth>📞 התקשרו</Button>
                   </a>
                   <a
-                    href={`https://wa.me/${toWhatsapp(p.phone)}?text=${encodeURIComponent(`שלום, ראיתי את ההודעה "${p.title}" בלוח הקהילתי`)}`}
+                    href={whatsappLink(p.phone, `שלום, ראיתי את ההודעה "${p.title}" בלוח הקהילתי`)}
+                    target="_blank"
+                    rel="noreferrer"
                     className="flex-1"
                   >
                     <Button size="sm" fullWidth>💬 וואטסאפ</Button>
                   </a>
                 </div>
+                {p.authorId === userId && (
+                  <div className="mt-2">
+                    <ConfirmDelete label="מחיקת ההודעה שלי" question="למחוק את ההודעה?" onDelete={() => removePost(p.id)} />
+                  </div>
+                )}
               </div>
             );
           })
         )}
       </div>
-
-      <Footer />
     </div>
+    <Footer />
+    </>
   );
 }

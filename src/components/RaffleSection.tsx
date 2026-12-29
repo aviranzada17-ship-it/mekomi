@@ -9,7 +9,7 @@ export function RaffleSection() {
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-3 flex items-center gap-1.5 text-xs font-bold text-coral">
+      <div className="mb-3 flex items-center gap-1.5 text-xs font-bold text-spring">
         <span>🎁</span>
         אזור ההגרלות
       </div>
@@ -31,7 +31,7 @@ function RaffleCard({ raffle }: { raffle: Raffle }) {
   return (
     <div
       className="overflow-hidden rounded-[24px] p-6 text-white sm:p-8"
-      style={{ background: "linear-gradient(135deg, #1B2A1C, #2C3E2D 60%, #C46D51)" }}
+      style={{ background: "linear-gradient(135deg, var(--color-palm-deep), var(--color-palm))" }}
     >
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -61,7 +61,7 @@ function RaffleCard({ raffle }: { raffle: Raffle }) {
             size="md"
             disabled={!eligible}
             onClick={() => joinRaffle(raffle.id)}
-            className="shrink-0 bg-white text-plum hover:brightness-100 hover:bg-white/90 disabled:opacity-50"
+            className="shrink-0 bg-none! bg-white text-palm hover:brightness-100 hover:bg-white/90 disabled:opacity-50"
           >
             הצטרפו להגרלה
           </Button>

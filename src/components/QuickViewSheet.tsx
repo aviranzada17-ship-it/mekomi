@@ -4,7 +4,8 @@ import type { Business } from "../types";
 import { categoryById } from "../data/categories";
 import { settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
-import { imageForCategory } from "../lib/categoryImages";
+import { coverImage } from "../lib/businessImage";
+import { useBusinesses } from "../context/BusinessesContext";
 import { formatViews, dayName, telLink, wazeLink, whatsappLink } from "../lib/format";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
@@ -18,6 +19,7 @@ export function QuickViewSheet({
   onClose: () => void;
 }) {
   const navigate = useNavigate();
+  const { addLead } = useBusinesses();
   const category = categoryById(business.categoryId);
   const settlementName = settlementLabel(business);
   const open = isOpenNow(business);
@@ -27,9 +29,13 @@ export function QuickViewSheet({
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
     return () => {
+      window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -41,7 +47,7 @@ export function QuickViewSheet({
       >
         <div className="relative h-44 w-full shrink-0">
           <img
-            src={imageForCategory(business.categoryId)}
+            src={coverImage(business)}
             alt={business.name}
             className="h-full w-full object-cover"
           />
@@ -49,15 +55,15 @@ export function QuickViewSheet({
           <button
             onClick={onClose}
             aria-label="סגירה"
-            className="absolute top-3 left-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-ink shadow-soft"
+            className="absolute top-3 left-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-basalt shadow-soft"
           >
             ✕
           </button>
           <div className="absolute top-3 right-3 flex gap-2">
-            {!isListing && (
-              <Badge tone={open ? "success" : "muted"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
+            {!isListing && business.openingHours.length > 0 && (
+              <Badge tone={open ? "open" : "dark"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
             )}
-            {business.isPremium && <Badge tone="coral">מומלץ</Badge>}
+            {business.isPremium && <Badge tone="gold">מומלץ</Badge>}
           </div>
           <div className="absolute bottom-3 left-3">
             <LikeButton businessId={business.id} likeCount={business.likeCount} />
@@ -96,7 +102,7 @@ export function QuickViewSheet({
           )}
 
           {business.listingDetails?.price !== undefined && (
-            <div className="text-lg font-bold text-coral">
+            <div className="text-lg font-bold text-spring">
               {business.listingKind === "job"
                 ? `${business.listingDetails.price.toLocaleString("he-IL")} ₪ לחודש`
                 : `${business.listingDetails.price.toLocaleString("he-IL")} ₪${business.listingKind === "rent" ? " / חודש" : ""}`}
@@ -105,31 +111,33 @@ export function QuickViewSheet({
 
           <div className="flex gap-2 pt-1">
             <a
-              href={wazeLink(business.address)}
+              href={wazeLink(business)}
               target="_blank"
               rel="noreferrer"
-              className="flex h-11 flex-1 items-center justify-center gap-1 rounded-full bg-bg text-sm font-semibold text-ink transition-colors hover:bg-plum hover:text-white"
+              className="flex h-11 flex-1 items-center justify-center gap-1 rounded-full bg-bg text-sm font-semibold text-ink transition-colors hover:bg-palm hover:text-white"
             >
               🧭 ניווט
             </a>
             <a
-              href={whatsappLink(business.whatsapp)}
+              href={whatsappLink(business.whatsapp || business.phone)}
+              onClick={() => addLead(business.id, "whatsapp")}
               target="_blank"
               rel="noreferrer"
-              className="flex h-11 flex-1 items-center justify-center gap-1 rounded-full bg-success/15 text-sm font-semibold text-success transition-colors hover:bg-success hover:text-white"
+              className="flex h-11 flex-1 items-center justify-center gap-1 rounded-full bg-success/15 text-sm font-semibold text-success transition-colors hover:bg-success-fill hover:text-white"
             >
               💬 וואטסאפ
             </a>
             <a
               href={telLink(business.phone)}
-              className="flex h-11 flex-1 items-center justify-center gap-1 rounded-full bg-coral/15 text-sm font-semibold text-coral transition-colors hover:bg-coral hover:text-white"
+              onClick={() => addLead(business.id, "phone")}
+              className="flex h-11 flex-1 items-center justify-center gap-1 rounded-full bg-spring/15 text-sm font-semibold text-spring transition-colors hover:bg-action hover:text-white"
             >
               📞 התקשרו
             </a>
           </div>
 
           <Button fullWidth onClick={() => navigate(`/business/${business.id}`)}>
-            לעמוד המלא של העסק
+            {isListing ? "למודעה המלאה" : "לעמוד המלא של העסק"}
           </Button>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useSession } from "../context/SessionContext";
-import { isVideoUrl } from "./AdMediaUploader";
+import { isVideoUrl } from "../lib/businessImage";
 
 interface PhotoUploaderProps {
   photos: string[];
@@ -70,7 +70,7 @@ export function PhotoUploader({ photos, onChange, max = 6, label = "תמונות
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className="flex h-20 w-20 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-xs font-semibold text-muted hover:border-coral hover:text-coral disabled:opacity-60"
+            className="flex h-20 w-20 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-xs font-semibold text-muted hover:border-spring hover:text-spring disabled:opacity-60"
           >
             {uploading ? (
               <span>מעלה...</span>

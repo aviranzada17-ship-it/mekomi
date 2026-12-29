@@ -6,7 +6,7 @@ const pinIcon = L.divIcon({
   className: "",
   html: `<div style="
     width:34px;height:34px;border-radius:999px 999px 999px 2px;
-    background:#C46D51;transform:rotate(45deg);
+    background:var(--color-action);transform:rotate(45deg);
     border:2px solid white;box-shadow:0 4px 10px rgba(0,0,0,0.35);
   "></div>`,
   iconSize: [34, 34],
@@ -46,7 +46,7 @@ export function LocationPicker({
   onChange: (lat: number, lng: number) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border">
+    <div className="isolate overflow-hidden rounded-2xl border border-border">
       <MapContainer center={[lat, lng]} zoom={14} scrollWheelZoom={false} className="h-48 w-full">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

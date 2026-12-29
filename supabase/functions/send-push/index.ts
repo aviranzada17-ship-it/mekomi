@@ -6,7 +6,28 @@ type PushPayload =
   | { kind: "business_lead"; businessId: string; channel: "phone" | "whatsapp" }
   | { kind: "business_review"; businessId: string };
 
+// The app calls this from the browser, on another origin. Without these headers
+// (and an answer to the OPTIONS preflight) the browser blocks every call.
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+// Stored in push_subscriptions.settlement_id by people following the whole
+// area. NULL means "no community updates" (business owners' own alerts only).
+const WHOLE_AREA = "all";
+
 Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+  const response = await handle(req);
+  for (const [key, value] of Object.entries(corsHeaders)) response.headers.set(key, value);
+  return response;
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }
@@ -73,7 +94,7 @@ Deno.serve(async (req: Request) => {
     webpush.setVapidDetails("mailto:support@merchav90.app", publicKey, privateKey);
 
     let query = supabase.from("push_subscriptions").select("*");
-    query = userId ? query.eq("user_id", userId) : query.eq("settlement_id", settlementId!);
+    query = userId ? query.eq("user_id", userId) : query.in("settlement_id", [settlementId!, WHOLE_AREA]);
     const { data: subs, error } = await query;
     if (error) throw error;
 
@@ -102,4 +123,4 @@ Deno.serve(async (req: Request) => {
   } catch (e) {
     return new Response(String(e), { status: 500 });
   }
-});
+}

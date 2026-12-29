@@ -47,18 +47,27 @@
 }
 
 @theme {
-  /* Palette: earthy Shilo-bloc hills — cream / dark green / terracotta / tan */
-  --color-bg: #F9F7F4;
-  --color-ink: #1E2220;
-  --color-muted: #6F6A5E;
-  --color-coral: #C46D51;
-  --color-coral-light: #D68A6F;
-  --color-gold: #D5B983;
-  --color-plum: #2C3E2D;
-  --color-plum-dark: #1B2A1C;
-  --color-success: #4F7A52;
+  /* Palette: the Jordan Valley and the Beit She'an valley - spring water,
+     date palms, date honey, basalt, and the haze over the Gilead ridge.
+     "action" / "success-fill" are fills under white text; "spring" / "success"
+     are the same hues as text, and lighten in dark mode. */
+  --color-bg: #F1F5F4;
   --color-surface: #FFFFFF;
-  --color-border: #E8E2D6;
+  --color-ink: #1B2729;
+  --color-muted: #566767;
+  --color-border: #D6E0DE;
+  --color-spring: #0B6E77;
+  --color-spring-light: #56AEB3;
+  --color-action: #0B6E77;
+  --color-palm: #2F5D43;
+  --color-palm-deep: #15382F;
+  --color-gold: #E5A93F;
+  --color-success: #2F7146;
+  --color-success-fill: #2F7146;
+  /* constant in both themes */
+  --color-basalt: #1B2729;
+  --color-asphalt: #343D40;
+  --color-sign: #0A5C43;
 
   --font-display: "Google Sans", "Noto Sans Hebrew", system-ui, sans-serif;
   --font-body: "Google Sans 17pt", "Noto Sans Hebrew", system-ui, sans-serif;
@@ -66,8 +75,8 @@
   --radius-card: 22px;
   --radius-pill: 999px;
 
-  --shadow-soft: 0 10px 30px -12px rgba(30, 34, 32, 0.18);
-  --shadow-float: 0 20px 45px -18px rgba(30, 34, 32, 0.28);
+  --shadow-soft: 0 10px 30px -12px rgba(21, 56, 47, 0.20);
+  --shadow-float: 0 20px 45px -18px rgba(21, 56, 47, 0.32);
 }
 
 html {
@@ -75,11 +84,14 @@ html {
 }
 
 html.dark {
-  --color-bg: #15181a;
-  --color-ink: #F3EFE6;
-  --color-muted: #A79F8E;
-  --color-surface: #1E231D;
-  --color-border: #2E352A;
+  color-scheme: dark;
+  --color-bg: #0E1718;
+  --color-ink: #E8F0EF;
+  --color-muted: #9BB0AE;
+  --color-surface: #162223;
+  --color-border: #283A3B;
+  --color-spring: #62BFC3;
+  --color-success: #7CC492;
 }
 
 body {
@@ -122,7 +134,23 @@ h1, h2, h3, h4, h5, h6 {
   }
   .input:focus {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(196, 109, 81, 0.35);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-spring) 40%, transparent);
+  }
+
+  .input-compact {
+    padding: 0.45rem 0.5rem;
+  }
+
+  /* Green Israeli road sign with its white inner line */
+  .road-sign {
+    background: var(--color-sign);
+    color: #fff;
+    box-shadow: inset 0 0 0 2px var(--color-sign), inset 0 0 0 3.5px #fff;
+  }
+
+  .road-line {
+    background: repeating-linear-gradient(to left, #fff 0 28px, transparent 28px 52px);
+    opacity: 0.8;
   }
 
   .marquee-track {
@@ -132,6 +160,22 @@ h1, h2, h3, h4, h5, h6 {
     .marquee-track:hover {
       animation-play-state: paused;
     }
+  }
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="link"]:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .marquee-track {
+    animation: none;
   }
 }
 

@@ -7,16 +7,17 @@ export function Badge({
   icon,
 }: {
   children: ReactNode;
-  tone?: "success" | "muted" | "coral" | "default" | "dark" | "gold";
+  tone?: "success" | "muted" | "spring" | "open" | "default" | "dark" | "gold";
   icon?: ReactNode;
 }) {
   const tones: Record<string, string> = {
     success: "bg-success/15 text-success",
     muted: "bg-black/5 text-ink/70",
-    coral: "bg-coral/15 text-coral",
+    spring: "bg-spring/15 text-spring",
+    open: "bg-success-fill text-white",
     default: "bg-surface text-ink",
     dark: "bg-black/45 text-white backdrop-blur-sm",
-    gold: "bg-gold text-ink",
+    gold: "bg-gold text-basalt",
   };
   return (
     <span

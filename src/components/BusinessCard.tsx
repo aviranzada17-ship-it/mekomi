@@ -3,7 +3,8 @@ import type { Business } from "../types";
 import { categoryById } from "../data/categories";
 import { settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
-import { imageForCategory } from "../lib/categoryImages";
+import { coverImage } from "../lib/businessImage";
+import { useBusinesses } from "../context/BusinessesContext";
 import { formatViews, telLink, wazeLink, whatsappLink } from "../lib/format";
 import { Badge } from "./ui/Badge";
 import { LikeButton } from "./LikeButton";
@@ -14,10 +15,11 @@ export function BusinessCard({ business }: { business: Business }) {
   const settlementName = settlementLabel(business);
   const open = isOpenNow(business);
   const isListing = business.template === "listing";
+  const { addLead } = useBusinesses();
   const [quickView, setQuickView] = useState(false);
   const hasActiveOffer =
     !!business.offerText && (!business.offerExpiresAt || new Date(business.offerExpiresAt) > new Date());
-  const coverPhoto = business.photoUrls?.[0] ?? imageForCategory(business.categoryId);
+  const coverPhoto = coverImage(business);
 
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
@@ -38,13 +40,13 @@ export function BusinessCard({ business }: { business: Business }) {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-black/0" />
           <div className="absolute top-3 right-3 flex gap-2">
-            {!isListing && (
-              <Badge tone={open ? "success" : "muted"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
+            {!isListing && business.openingHours.length > 0 && (
+              <Badge tone={open ? "open" : "dark"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
             )}
             {business.listingKind === "job" && business.listingDetails?.seeking && (
-              <Badge tone="success">מחפש/ת עבודה</Badge>
+              <Badge tone="open">מחפש/ת עבודה</Badge>
             )}
-            {business.isPremium && <Badge tone="coral">מומלץ</Badge>}
+            {business.isPremium && <Badge tone="gold">מומלץ</Badge>}
             {hasActiveOffer && <Badge tone="gold">🎁 הטבה</Badge>}
           </div>
           <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
@@ -62,7 +64,7 @@ export function BusinessCard({ business }: { business: Business }) {
         <div className="flex items-center justify-between gap-2 p-3">
           <div className="min-w-0 flex-1">
             {hasActiveOffer && (
-              <p className="mb-1 truncate text-xs font-bold text-coral">🎁 {business.offerText}</p>
+              <p className="mb-1 truncate text-xs font-bold text-spring">🎁 {business.offerText}</p>
             )}
             <p className="truncate text-sm text-muted">{business.shortDescription}</p>
             {!isListing && business.rating > 0 && (
@@ -73,7 +75,7 @@ export function BusinessCard({ business }: { business: Business }) {
               </div>
             )}
             {business.listingDetails?.price !== undefined && (
-              <div className="mt-1 text-sm font-bold text-coral">
+              <div className="mt-1 text-sm font-bold text-spring">
                 {business.listingKind === "job"
                   ? `${business.listingDetails.seeking ? "שכר מבוקש: " : ""}${business.listingDetails.price.toLocaleString("he-IL")} ₪ לחודש`
                   : `${business.listingDetails.price.toLocaleString("he-IL")} ₪${business.listingKind === "rent" ? " / חודש" : ""}`}
@@ -83,27 +85,29 @@ export function BusinessCard({ business }: { business: Business }) {
 
           <div className="flex shrink-0 gap-2" onClick={stop}>
             <a
-              href={wazeLink(business.address)}
+              href={wazeLink(business)}
               target="_blank"
               rel="noreferrer"
               title="ניווט"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-bg text-ink transition-colors hover:bg-plum hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-bg text-ink transition-colors hover:bg-palm hover:text-white"
             >
               🧭
             </a>
             <a
-              href={whatsappLink(business.whatsapp)}
+              href={whatsappLink(business.whatsapp || business.phone)}
+              onClick={() => addLead(business.id, "whatsapp")}
               target="_blank"
               rel="noreferrer"
               title="וואטסאפ"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-success/15 text-success transition-colors hover:bg-success hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-success/15 text-success transition-colors hover:bg-success-fill hover:text-white"
             >
               💬
             </a>
             <a
               href={telLink(business.phone)}
+              onClick={() => addLead(business.id, "phone")}
               title="התקשרו"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-coral/15 text-coral transition-colors hover:bg-coral hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-spring/15 text-spring transition-colors hover:bg-action hover:text-white"
             >
               📞
             </a>

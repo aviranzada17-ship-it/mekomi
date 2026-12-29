@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useSession } from "./SessionContext";
 import { useBusinesses } from "./BusinessesContext";
@@ -6,6 +6,14 @@ import type { PriceAlert } from "../types";
 
 const REFERRAL_CLAIMED_KEY = "bp_referral_claimed_v1";
 const REFERRAL_BONUS_POINTS = 10;
+
+// A Supabase query is only sent once it is awaited / .then()-ed, so a bare
+// `void supabase.from(...).insert(...)` silently does nothing.
+function runWrite(what: string, query: PromiseLike<{ error: { message: string } | null }>) {
+  void query.then(({ error }) => {
+    if (error) console.error(`Failed to ${what}:`, error.message); // eslint-disable-line no-console
+  });
+}
 
 export interface OrderRecord {
   id: string;
@@ -61,6 +69,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   const referralCode = userId ? userId.slice(0, 7).toUpperCase() : "";
 
+  // The latest balance, readable synchronously so two awards in a row add up.
+  const pointsRef = useRef(0);
+
+  const savePoints = (value: number) => {
+    pointsRef.current = value;
+    runWrite("save points", supabase.from("user_points").upsert({ user_id: userId!, points: value }));
+  };
+
   useEffect(() => {
     if (!userId) return;
     (async () => {
@@ -76,7 +92,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
       ]);
 
       setLikedIds((likes.data ?? []).map((r) => r.business_id as string));
-      setPoints((pts.data?.points as number) ?? 0);
+      pointsRef.current = (pts.data?.points as number) ?? 0;
+      setPoints(pointsRef.current);
       setOrders(
         (ord.data ?? []).map((o) => ({
           id: o.id as string,
@@ -111,7 +128,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
           localStorage.setItem(REFERRAL_CLAIMED_KEY, "1");
           const newPoints = ((pts.data?.points as number) ?? 0) + REFERRAL_BONUS_POINTS;
           setPoints(newPoints);
-          void supabase.from("user_points").upsert({ user_id: userId, points: newPoints });
+          savePoints(newPoints);
           setJustClaimedReferralBonus(true);
         }
       } catch {
@@ -122,11 +139,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   const addPoints = (amount: number) => {
     if (!userId) return;
-    setPoints((p) => {
-      const next = Math.max(0, p + amount);
-      void supabase.from("user_points").upsert({ user_id: userId, points: next });
-      return next;
-    });
+    const next = Math.max(0, pointsRef.current + amount);
+    setPoints(next);
+    savePoints(next);
   };
 
   const isLiked = (businessId: string) => likedIds.includes(businessId);
@@ -135,7 +150,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     const alreadyLiked = likedIds.includes(businessId);
     setLikedIds((prev) => (alreadyLiked ? prev.filter((id) => id !== businessId) : [...prev, businessId]));
-    if (!alreadyLiked) addPoints(5);
+    addPoints(alreadyLiked ? -5 : 5);
     const current = getById(businessId)?.likeCount ?? 0;
     updateBusiness(businessId, { likeCount: Math.max(0, current + (alreadyLiked ? -1 : 1)) });
     const op = alreadyLiked
@@ -150,13 +165,12 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const addOrder = (order: Omit<OrderRecord, "id" | "date">) => {
     if (!userId) return;
     addPoints(order.pointsEarned);
-    setLoyaltyStamps((prev) => {
-      const next = (prev[order.businessId] ?? 0) + 1;
-      void supabase
-        .from("loyalty_stamps")
-        .upsert({ user_id: userId, business_id: order.businessId, stamps: next });
-      return { ...prev, [order.businessId]: next };
-    });
+    const stamps = (loyaltyStamps[order.businessId] ?? 0) + 1;
+    setLoyaltyStamps((prev) => ({ ...prev, [order.businessId]: stamps }));
+    runWrite(
+      "save loyalty stamp",
+      supabase.from("loyalty_stamps").upsert({ user_id: userId, business_id: order.businessId, stamps })
+    );
     void supabase
       .from("orders")
       .insert({
@@ -188,14 +202,17 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const joinRaffle = (raffleId: string) => {
     if (!userId || joinedRaffleIds.includes(raffleId)) return;
     setJoinedRaffleIds((prev) => [...prev, raffleId]);
-    void supabase.from("raffle_entries").insert({ user_id: userId, raffle_id: raffleId });
+    runWrite("join raffle", supabase.from("raffle_entries").insert({ user_id: userId, raffle_id: raffleId }));
   };
 
   const loyaltyStampsFor = (businessId: string) => loyaltyStamps[businessId] ?? 0;
   const redeemLoyalty = (businessId: string) => {
     if (!userId) return;
     setLoyaltyStamps((prev) => ({ ...prev, [businessId]: 0 }));
-    void supabase.from("loyalty_stamps").upsert({ user_id: userId, business_id: businessId, stamps: 0 });
+    runWrite(
+      "redeem loyalty card",
+      supabase.from("loyalty_stamps").upsert({ user_id: userId, business_id: businessId, stamps: 0 })
+    );
   };
 
   const addPriceAlert = (alert: Omit<PriceAlert, "id" | "createdAt">) => {
@@ -226,7 +243,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   };
   const removePriceAlert = (id: string) => {
     setPriceAlerts((prev) => prev.filter((a) => a.id !== id));
-    void supabase.from("price_alerts").delete().eq("id", id);
+    runWrite("remove alert", supabase.from("price_alerts").delete().eq("id", id));
   };
 
   const isJobSaved = (businessId: string) => savedJobIds.includes(businessId);
@@ -237,7 +254,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const op = alreadySaved
       ? supabase.from("saved_jobs").delete().eq("user_id", userId).eq("business_id", businessId)
       : supabase.from("saved_jobs").insert({ user_id: userId, business_id: businessId });
-    void op;
+    runWrite("save job", op);
   };
 
   const hasReviewed = (businessId: string) => reviewedBusinessIds.includes(businessId);

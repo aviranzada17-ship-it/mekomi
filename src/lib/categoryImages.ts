@@ -8,11 +8,11 @@ import cabin from "../assets/images/stock/cabin.webp";
 import cafe from "../assets/images/stock/cafe.webp";
 import winery from "../assets/images/stock/winery.webp";
 import pilates from "../assets/images/stock/pilates.webp";
-import hills from "../assets/images/stock/hills.webp";
+import palmAvenue from "../assets/images/region/date-palm-avenue.webp";
 
 export const categoryImages: Record<string, string> = {
-  food: cafe,
-  bakery: winery,
+  food: winery,
+  bakery: cafe,
   beauty: beauty,
   health: pilates,
   "home-services": carpentry,
@@ -24,13 +24,11 @@ export const categoryImages: Record<string, string> = {
   automotive: automotive,
   sports: pilates,
   finance: finance,
-  religion: hills,
+  religion: palmAvenue,
   jobs: carpentry,
   rentals: cabin,
   sales: cabin,
 };
 
 export const imageForCategory = (categoryId: string): string =>
-  categoryImages[categoryId] ?? hills;
-
-export const heroBackgroundImage = hills;
+  categoryImages[categoryId] ?? palmAvenue;

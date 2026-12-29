@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useRaffles } from "../context/RafflesContext";
@@ -10,36 +10,29 @@ import { Badge } from "../components/ui/Badge";
 import { PhotoUploader } from "../components/PhotoUploader";
 import { AdMediaUploader } from "../components/AdMediaUploader";
 import { ItemsManager } from "../components/ItemsManager";
+import { WeeklyLeads } from "../components/WeeklyLeads";
+import { BusinessDetailsEditor } from "../components/BusinessDetailsEditor";
 import { PushNotificationsToggle } from "../components/PushNotificationsToggle";
-
-function pseudoWeeklyViews(seed: number) {
-  const base = Math.max(10, Math.round(seed / 20));
-  return Array.from({ length: 7 }).map((_, i) => {
-    const wiggle = Math.sin(seed + i * 1.7) * 0.3 + 1;
-    return Math.max(4, Math.round((base / 7) * wiggle * (1 + i * 0.05)));
-  });
-}
 
 const STORY_EMOJIS = ["🍞", "☕", "🔥", "🎉", "✨", "🛍️", "📦", "⏰"];
 const MAX_AD_SLOTS = 8;
 
 export function Dashboard() {
-  const { businesses, myBusinessIds, updateBusiness } = useBusinesses();
+  const { businesses, loading, myBusinessIds, updateBusiness } = useBusinesses();
   const { addRaffle } = useRaffles();
   const { storyForBusiness, addStory } = useStories();
   const { postsForBusiness, addPost, removePost } = useBusinessPosts();
   const myBusinesses = businesses.filter((b) => myBusinessIds.includes(b.id) && b.template !== "listing");
-  const demoPool = businesses.filter((b) => b.template !== "listing");
 
-  const [selectedId, setSelectedId] = useState(myBusinesses[0]?.id ?? demoPool[0]?.id ?? "");
-  const business = businesses.find((b) => b.id === selectedId);
+  const [selectedId, setSelectedId] = useState(myBusinesses[0]?.id ?? "");
+  const business = myBusinesses.find((b) => b.id === selectedId);
 
   useEffect(() => {
-    if (!selectedId || !businesses.some((b) => b.id === selectedId)) {
-      setSelectedId(myBusinesses[0]?.id ?? demoPool[0]?.id ?? "");
+    if (!selectedId || !myBusinesses.some((b) => b.id === selectedId)) {
+      setSelectedId(myBusinesses[0]?.id ?? "");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myBusinesses, demoPool]);
+  }, [myBusinesses]);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -65,10 +58,9 @@ export function Dashboard() {
   const [postError, setPostError] = useState("");
   const [postSubmitting, setPostSubmitting] = useState(false);
 
-  const weekly = useMemo(
-    () => (business ? pseudoWeeklyViews(business.viewCount || 100) : []),
-    [business]
-  );
+  if (loading) {
+    return <div className="px-4 py-20 text-center text-sm text-muted">טוען...</div>;
+  }
 
   if (!business) {
     return (
@@ -80,7 +72,6 @@ export function Dashboard() {
     );
   }
 
-  const isOwned = myBusinessIds.includes(business.id);
   const isPremium = !!business.isPremium;
   const premiumUntilLabel = business.premiumUntil
     ? new Date(business.premiumUntil).toLocaleDateString("he-IL", { day: "numeric", month: "long" })
@@ -210,24 +201,23 @@ export function Dashboard() {
           <h1 className="font-display text-2xl font-bold text-ink">ניהול העסק שלי</h1>
           <p className="text-sm text-muted">נהלו את העסק שלכם וקבלו טיפים לשיווק מה-AI</p>
         </div>
-        <select
-          value={selectedId}
-          onChange={(e) => setSelectedId(e.target.value)}
-          className="input max-w-[220px]"
-        >
-          {demoPool.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name} {myBusinessIds.includes(b.id) ? "(שלי)" : "(דמו)"}
-            </option>
-          ))}
-        </select>
+        {myBusinesses.length > 1 ? (
+          <select
+            value={selectedId}
+            onChange={(e) => setSelectedId(e.target.value)}
+            aria-label="בחירת עסק"
+            className="input max-w-[220px]"
+          >
+            {myBusinesses.map((b) => (
+              <option key={b.id} value={b.id}>{b.name}</option>
+            ))}
+          </select>
+        ) : (
+          <Link to={`/business/${business.id}`} className="text-sm font-bold text-spring hover:underline">
+            צפייה בדף של {business.name}
+          </Link>
+        )}
       </div>
-
-      {!isOwned && (
-        <div className="mb-4 rounded-xl bg-gold/15 px-4 py-2 text-xs font-semibold text-ink">
-          💡 מצב תצוגה לדוגמה - בחרתם עסק קיים כדי להתנסות בדשבורד. העסקים שתפרסמו בעצמכם יתווספו כאן אוטומטית.
-        </div>
-      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="צפיות" value={business.viewCount.toLocaleString("he-IL")} icon="👁" />
@@ -235,35 +225,20 @@ export function Dashboard() {
         <StatCard label="פניות מלקוחות" value={String(business.leadCount ?? 0)} icon="📞" />
       </div>
 
-      {isOwned && (
         <div className="mt-4">
           <PushNotificationsToggle
             label="קבלו התראות על פניות חדשות"
             description="נודיע לכם ברגע שמישהו יוצר קשר עם העסק או משאיר ביקורת"
           />
         </div>
-      )}
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="rounded-2xl bg-surface p-4 shadow-soft lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-bold text-ink">צפיות בשבוע האחרון</h2>
-            <Badge tone={isPremium ? "coral" : "muted"}>{isPremium ? "פרימיום פעיל" : "פרסום בסיסי"}</Badge>
+            <h2 className="font-bold text-ink">פניות בשבוע האחרון</h2>
+            <Badge tone={isPremium ? "spring" : "muted"}>{isPremium ? "פרימיום פעיל" : "פרסום בסיסי"}</Badge>
           </div>
-          <div className="flex h-32 gap-2">
-            {weekly.map((v, i) => (
-              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <div
-                  className="w-full min-h-[6px] rounded-t-md"
-                  style={{ height: `${Math.min(100, v * 3)}%`, background: "linear-gradient(180deg,#D5B983,#C46D51)" }}
-                />
-                <span className="text-[10px] text-muted">{["א", "ב", "ג", "ד", "ה", "ו", "ש"][i]}</span>
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-muted">
-            💡 כל פנייה (שיחה/וואטסאפ) שמגיעה מ"דרוש לי שירות עכשיו" נספרת כאן - ככה נראה הערך לפני שגובים על זה עמלה.
-          </p>
+          <WeeklyLeads businessId={business.id} />
         </div>
 
         <div className="rounded-2xl bg-surface p-4 shadow-soft">
@@ -297,6 +272,8 @@ export function Dashboard() {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <BusinessDetailsEditor key={business.id} business={business} />
+
         <div className="rounded-2xl bg-surface p-4 shadow-soft">
           <h2 className="mb-1 font-bold text-ink">🎁 מימון הגרלה לעסק שלכם</h2>
           <p className="mb-3 text-xs text-muted">
@@ -362,7 +339,7 @@ export function Dashboard() {
                 key={e}
                 onClick={() => setStoryEmoji(e)}
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-base ${
-                  storyEmoji === e ? "bg-coral/20 ring-2 ring-coral" : "bg-bg"
+                  storyEmoji === e ? "bg-spring/20 ring-2 ring-spring" : "bg-bg"
                 }`}
               >
                 {e}
@@ -484,7 +461,7 @@ export function Dashboard() {
                 value={adTitleDraft}
                 onChange={(e) => setAdTitleDraft(e.target.value)}
                 placeholder='לדוגמה: "מבצע מטורף היום בלבד!"'
-                className="w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm"
+                className="input"
               />
               <AdMediaUploader mediaUrl={adMediaDraft} onChange={setAdMediaDraft} />
               <div className="flex gap-2">
@@ -591,7 +568,7 @@ export function Dashboard() {
               <div
                 key={m.id}
                 className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${
-                  m.role === "user" ? "mr-auto bg-plum text-white" : "ml-auto bg-surface text-ink"
+                  m.role === "user" ? "mr-auto bg-palm text-white" : "ml-auto bg-surface text-ink"
                 }`}
               >
                 {m.text}

@@ -81,14 +81,14 @@ export function BottomNav() {
               <Link key={item.to} to={item.to} className="relative flex flex-1 flex-col items-center">
                 <span
                   className={clsx(
-                    "-mt-6 flex h-13 w-13 items-center justify-center rounded-full text-white shadow-float ring-4 ring-bg transition-transform",
+                    "-mt-6 flex h-13 w-13 items-center justify-center rounded-full bg-action text-white shadow-float ring-4 ring-bg transition-transform",
                     active ? "scale-105" : ""
                   )}
-                  style={{ background: "linear-gradient(135deg,#C46D51,#2C3E2D)", height: "3.25rem", width: "3.25rem" }}
+                  style={{ height: "3.25rem", width: "3.25rem" }}
                 >
                   <PinIcon />
                 </span>
-                <span className={clsx("mt-1 text-[11px] font-bold", active ? "text-coral" : "text-muted")}>
+                <span className={clsx("mt-1 text-[11px] font-bold", active ? "text-spring" : "text-muted")}>
                   {item.label}
                 </span>
               </Link>
@@ -102,7 +102,7 @@ export function BottomNav() {
               to={item.to}
               className={clsx(
                 "flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors",
-                active ? "text-coral" : "text-muted"
+                active ? "text-spring" : "text-muted"
               )}
             >
               <Icon active={active} />

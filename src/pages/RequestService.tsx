@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { useBusinesses } from "../context/BusinessesContext";
 import { categories, categoryById } from "../data/categories";
-import { settlements, settlementById, settlementLabel } from "../data/settlements";
+import { settlementById, settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
-import { imageForCategory } from "../lib/categoryImages";
+import { coverImage } from "../lib/businessImage";
+import { SettlementOptions } from "../components/SettlementOptions";
 import { haversineKm, formatDistance } from "../lib/geo";
 import { telLink, wazeLink, whatsappLink } from "../lib/format";
 import { Button } from "../components/ui/Button";
@@ -18,7 +19,7 @@ export function RequestService() {
   const [tab, setTab] = useState<"request" | "jobs">("request");
 
   const [categoryId, setCategoryId] = useState(serviceCategories[0].id);
-  const [settlementId, setSettlementId] = useState(settlements[0].id);
+  const [settlementId, setSettlementId] = useState("");
   const [details, setDetails] = useState("");
   const [useMyLocation, setUseMyLocation] = useState(false);
   const [myPos, setMyPos] = useState<[number, number] | null>(null);
@@ -57,7 +58,7 @@ export function RequestService() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 pb-24">
-      <h1 className="font-display text-2xl font-bold text-ink">דרושים</h1>
+      <h1 className="font-display text-2xl font-bold text-ink">דרוש לי שירות</h1>
       <p className="mt-1 text-sm text-muted">מחפשים בעל מקצוע עכשיו? או שאתם בעלי עסק שמחפשים עובד/ת?</p>
 
       <div className="mt-4 flex gap-2 border-b border-border">
@@ -65,7 +66,7 @@ export function RequestService() {
           onClick={() => setTab("request")}
           className={clsx(
             "-mb-px border-b-2 px-3 py-2 text-sm font-bold transition-colors",
-            tab === "request" ? "border-coral text-coral" : "border-transparent text-muted"
+            tab === "request" ? "border-spring text-spring" : "border-transparent text-muted"
           )}
         >
           🔧 דרוש לי שירות עכשיו
@@ -74,7 +75,7 @@ export function RequestService() {
           onClick={() => setTab("jobs")}
           className={clsx(
             "-mb-px border-b-2 px-3 py-2 text-sm font-bold transition-colors",
-            tab === "jobs" ? "border-coral text-coral" : "border-transparent text-muted"
+            tab === "jobs" ? "border-spring text-spring" : "border-transparent text-muted"
           )}
         >
           💼 משרות פתוחות ({jobs.length})
@@ -123,11 +124,8 @@ export function RequestService() {
                   className="input"
                   disabled={useMyLocation}
                 >
-                  {settlements.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
+                  <option value="">בחרו יישוב</option>
+                  <SettlementOptions />
                 </select>
               </label>
               <Button variant={useMyLocation ? "primary" : "secondary"} onClick={askLocation} type="button">
@@ -135,7 +133,7 @@ export function RequestService() {
               </Button>
             </div>
 
-            <Button fullWidth size="lg" onClick={() => setSearched(true)}>
+            <Button fullWidth size="lg" disabled={!origin} onClick={() => setSearched(true)}>
               🔎 מצאו לי בעלי מקצוע עכשיו
             </Button>
           </div>
@@ -157,7 +155,7 @@ export function RequestService() {
                   return (
                     <div key={b.id} className="flex gap-3 rounded-2xl bg-surface p-3 shadow-soft">
                       <img
-                        src={imageForCategory(b.categoryId)}
+                        src={coverImage(b)}
                         alt={b.name}
                         className="h-20 w-20 shrink-0 rounded-xl object-cover"
                       />
@@ -183,7 +181,7 @@ export function RequestService() {
                         </div>
                         <div className="mt-2 flex gap-2">
                           <a
-                            href={wazeLink(b.address)}
+                            href={wazeLink(b)}
                             target="_blank"
                             rel="noreferrer"
                             className="flex h-8 w-8 items-center justify-center rounded-full bg-bg text-sm"
@@ -191,7 +189,7 @@ export function RequestService() {
                             🧭
                           </a>
                           <a
-                            href={whatsappLink(b.whatsapp, details ? `שלום, ${details}` : undefined)}
+                            href={whatsappLink(b.whatsapp || b.phone, details ? `שלום, ${details}` : undefined)}
                             target="_blank"
                             rel="noreferrer"
                             onClick={() => addLead(b.id, "whatsapp")}
@@ -202,7 +200,7 @@ export function RequestService() {
                           <a
                             href={telLink(b.phone)}
                             onClick={() => addLead(b.id, "phone")}
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-coral/15 text-sm text-coral"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-spring/15 text-sm text-spring"
                           >
                             📞
                           </a>

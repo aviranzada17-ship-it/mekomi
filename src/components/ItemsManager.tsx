@@ -59,16 +59,24 @@ export function ItemsManager({ businessId, kind, items }: ItemsManagerProps) {
     }
   };
 
+  const report = (action: Promise<void>) => {
+    setError("");
+    action.catch((e: unknown) => {
+      console.error(e); // eslint-disable-line no-console
+      setError("השינוי לא נשמר. בדקו את החיבור לאינטרנט ונסו שוב.");
+    });
+  };
+
   const patchItem = (itemId: string, patch: Record<string, unknown>) => {
-    if (kind === "menu") void updateMenuItem(businessId, itemId, patch);
-    else if (kind === "services") void updateServiceItem(businessId, itemId, patch);
-    else void updateProduct(businessId, itemId, patch);
+    if (kind === "menu") report(updateMenuItem(businessId, itemId, patch));
+    else if (kind === "services") report(updateServiceItem(businessId, itemId, patch));
+    else report(updateProduct(businessId, itemId, patch));
   };
 
   const removeItem = (itemId: string) => {
-    if (kind === "menu") void removeMenuItem(businessId, itemId);
-    else if (kind === "services") void removeServiceItem(businessId, itemId);
-    else void removeProduct(businessId, itemId);
+    if (kind === "menu") report(removeMenuItem(businessId, itemId));
+    else if (kind === "services") report(removeServiceItem(businessId, itemId));
+    else report(removeProduct(businessId, itemId));
   };
 
   return (
@@ -76,52 +84,20 @@ export function ItemsManager({ businessId, kind, items }: ItemsManagerProps) {
       <h2 className="mb-2 font-bold text-ink">{TITLES[kind]}</h2>
       <div className="space-y-2">
         {items.map((item) => (
-          <div key={item.id} className="flex min-w-0 items-center gap-2">
-            <input
-              value={item.name}
-              onChange={(e) => patchItem(item.id, { name: e.target.value })}
-              className="input min-w-0 flex-1"
-            />
-            <input
-              type="number"
-              value={item.price}
-              onChange={(e) => patchItem(item.id, { price: Number(e.target.value) })}
-              className="input w-16 shrink-0"
-              title="מחיר"
-            />
-            {kind === "services" && (
-              <input
-                type="number"
-                value={(item as ServiceItem).durationMinutes}
-                onChange={(e) => patchItem(item.id, { durationMinutes: Number(e.target.value) })}
-                className="input w-14 shrink-0"
-                title="דקות"
-              />
-            )}
-            {kind === "products" && (
-              <label className="flex shrink-0 items-center gap-1 text-xs text-muted">
-                <input
-                  type="checkbox"
-                  checked={(item as Product).inStock}
-                  onChange={(e) => patchItem(item.id, { inStock: e.target.checked })}
-                />
-                במלאי
-              </label>
-            )}
-            <button
-              type="button"
-              onClick={() => removeItem(item.id)}
-              aria-label="מחיקת פריט"
-              className="shrink-0 rounded-full px-2 py-1 text-sm text-muted hover:text-red-600"
-            >
-              ✕
-            </button>
-          </div>
+          <ItemRow
+            key={item.id}
+            kind={kind}
+            item={item}
+            onSave={(patch) => patchItem(item.id, patch)}
+            onRemove={() => removeItem(item.id)}
+          />
         ))}
         {items.length === 0 && !adding && (
           <p className="text-xs text-muted">עדיין לא הוספתם פריטים.</p>
         )}
       </div>
+
+      {error && <p className="mt-2 text-xs font-semibold text-red-600">{error}</p>}
 
       {adding ? (
         <div className="mt-3 space-y-2 rounded-xl bg-bg p-3">
@@ -157,7 +133,6 @@ export function ItemsManager({ businessId, kind, items }: ItemsManagerProps) {
               />
             )}
           </div>
-          {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
           <div className="flex gap-2">
             <Button size="sm" fullWidth disabled={!draft.name.trim()} onClick={submitAdd}>
               הוספה
@@ -172,6 +147,91 @@ export function ItemsManager({ businessId, kind, items }: ItemsManagerProps) {
           + הוספת פריט
         </Button>
       )}
+    </div>
+  );
+}
+
+// Edits stay local while typing and are saved when the field loses focus -
+// saving on every keystroke would race the server and drop characters.
+function ItemRow({
+  kind,
+  item,
+  onSave,
+  onRemove,
+}: {
+  kind: ItemsManagerProps["kind"];
+  item: MenuItem | ServiceItem | Product;
+  onSave: (patch: Record<string, unknown>) => void;
+  onRemove: () => void;
+}) {
+  const duration = "durationMinutes" in item ? item.durationMinutes : 0;
+  const [name, setName] = useState(item.name);
+  const [price, setPrice] = useState(String(item.price));
+  const [minutes, setMinutes] = useState(String(duration));
+
+  const saveName = () => {
+    const next = name.trim();
+    if (!next) setName(item.name);
+    else if (next !== item.name) onSave({ name: next });
+  };
+  const savePrice = () => {
+    const next = Math.max(0, Number(price) || 0);
+    setPrice(String(next));
+    if (next !== item.price) onSave({ price: next });
+  };
+  const saveMinutes = () => {
+    const next = Math.max(0, Number(minutes) || 0);
+    setMinutes(String(next));
+    if (next !== duration) onSave({ durationMinutes: next });
+  };
+
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={saveName}
+        aria-label="שם הפריט"
+        className="input min-w-0 flex-1"
+      />
+      <input
+        type="number"
+        value={price}
+        onChange={(e) => setPrice(e.target.value)}
+        onBlur={savePrice}
+        className="input input-compact w-16 shrink-0"
+        title="מחיר"
+        aria-label="מחיר"
+      />
+      {kind === "services" && (
+        <input
+          type="number"
+          value={minutes}
+          onChange={(e) => setMinutes(e.target.value)}
+          onBlur={saveMinutes}
+          className="input input-compact w-14 shrink-0"
+          title="דקות"
+          aria-label="משך בדקות"
+        />
+      )}
+      {kind === "products" && (
+        <label className="flex shrink-0 items-center gap-1 text-xs text-muted">
+          <input
+            type="checkbox"
+            checked={(item as Product).inStock}
+            onChange={(e) => onSave({ inStock: e.target.checked })}
+          />
+          במלאי
+        </label>
+      )}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label="מחיקת פריט"
+        className="shrink-0 rounded-full px-2 py-1 text-sm text-muted hover:text-red-600"
+      >
+        ✕
+      </button>
     </div>
   );
 }

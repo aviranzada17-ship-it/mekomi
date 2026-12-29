@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useBusinesses } from "../context/BusinessesContext";
 import { useUser } from "../context/UserContext";
-import { settlements, settlementLabel } from "../data/settlements";
+import { matchesSettlementFilter, settlementLabel } from "../data/settlements";
+import { SettlementOptions } from "../components/SettlementOptions";
 import { telLink, whatsappLink } from "../lib/format";
 import { Button } from "../components/ui/Button";
 import { Footer } from "../components/Footer";
@@ -27,7 +28,7 @@ export function JobsBoard() {
     let list = allJobs.filter((b) =>
       track === "seeking" ? b.listingDetails?.seeking === true : !b.listingDetails?.seeking
     );
-    if (settlementId) list = list.filter((b) => b.settlementId === settlementId);
+    if (settlementId) list = list.filter((b) => matchesSettlementFilter(b.settlementId, settlementId));
     if (employmentType) list = list.filter((b) => b.listingDetails?.employmentType === employmentType);
     if (savedOnly) list = list.filter((b) => savedJobIds.includes(b.id));
     if (query.trim()) {
@@ -38,6 +39,7 @@ export function JobsBoard() {
   }, [allJobs, track, settlementId, employmentType, savedOnly, savedJobIds, query]);
 
   return (
+    <>
     <div className="mx-auto max-w-4xl px-4 py-8 pb-24">
       <h1 className="font-display text-2xl font-bold text-ink">💼 לוח הדרושים של הבקעה, עמק המעיינות ועמק הירדן</h1>
       <p className="mt-1 text-sm text-muted">המקום שבו מעסיקים ומחפשי עבודה באזור נפגשים - בחינם, בלי תיווך.</p>
@@ -45,14 +47,14 @@ export function JobsBoard() {
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Link
           to="/new-business?category=jobs"
-          className="rounded-2xl bg-ink p-4 text-white shadow-soft transition-transform hover:-translate-y-0.5"
+          className="rounded-2xl bg-palm-deep p-4 text-white shadow-soft transition-transform hover:-translate-y-0.5"
         >
           <div className="font-bold">מעסיקים? 🔍</div>
           <div className="mt-1 text-sm text-white/80">פרסמו משרה פנויה בחינם תוך דקה ומצאו מועמד/ת מהאזור.</div>
         </Link>
         <Link
           to="/new-business?category=jobs&seeking=true"
-          className="rounded-2xl bg-gradient-to-l from-coral to-gold p-4 text-white shadow-soft transition-transform hover:-translate-y-0.5"
+          className="rounded-2xl bg-action p-4 text-white shadow-soft transition-transform hover:-translate-y-0.5"
         >
           <div className="font-bold">מחפשים עבודה? 👋</div>
           <div className="mt-1 text-sm text-white/90">פרסמו את עצמכם בחינם ותנו למעסיקים באזור למצוא אתכם.</div>
@@ -64,7 +66,7 @@ export function JobsBoard() {
           onClick={() => setTrack("hiring")}
           className={clsx(
             "-mb-px border-b-2 px-3 py-2 text-sm font-bold transition-colors",
-            track === "hiring" ? "border-coral text-coral" : "border-transparent text-muted"
+            track === "hiring" ? "border-spring text-spring" : "border-transparent text-muted"
           )}
         >
           משרות פנויות ({allJobs.filter((b) => !b.listingDetails?.seeking).length})
@@ -73,7 +75,7 @@ export function JobsBoard() {
           onClick={() => setTrack("seeking")}
           className={clsx(
             "-mb-px border-b-2 px-3 py-2 text-sm font-bold transition-colors",
-            track === "seeking" ? "border-coral text-coral" : "border-transparent text-muted"
+            track === "seeking" ? "border-spring text-spring" : "border-transparent text-muted"
           )}
         >
           מחפשי עבודה ({allJobs.filter((b) => b.listingDetails?.seeking).length})
@@ -89,9 +91,7 @@ export function JobsBoard() {
         />
         <select value={settlementId} onChange={(e) => setSettlementId(e.target.value)} className="input sm:w-auto">
           <option value="">כל היישובים</option>
-          {settlements.map((s) => (
-            <option key={s.id} value={s.id}>{s.name}</option>
-          ))}
+          <SettlementOptions withRegions />
         </select>
         <select value={employmentType} onChange={(e) => setEmploymentType(e.target.value)} className="input sm:w-auto">
           <option value="">כל סוגי המשרה</option>
@@ -157,8 +157,8 @@ export function JobsBoard() {
           })
         )}
       </div>
-
-      <Footer />
     </div>
+    <Footer />
+    </>
   );
 }

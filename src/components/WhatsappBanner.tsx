@@ -1,8 +1,11 @@
 import { Button } from "./ui/Button";
 
-const COMMUNITY_GROUP_LINK = "https://chat.whatsapp.com/example-mekomi-community";
+// Paste the real invite link (https://chat.whatsapp.com/...) here to show the banner.
+const COMMUNITY_GROUP_LINK: string = "";
 
 export function WhatsappBanner() {
+  if (!COMMUNITY_GROUP_LINK) return null;
+
   return (
     <section className="mx-auto max-w-5xl px-4 py-8">
       <div className="flex flex-col items-center gap-4 rounded-[22px] bg-success/10 p-6 text-center md:flex-row md:text-right">

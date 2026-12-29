@@ -23,7 +23,7 @@ export function LikeButton({
       className={clsx(
         "flex items-center gap-1 rounded-full font-semibold transition-colors",
         size === "sm" ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-sm",
-        liked ? "bg-coral text-white" : "bg-black/35 text-white backdrop-blur-sm hover:bg-black/50"
+        liked ? "bg-action text-white" : "bg-black/35 text-white backdrop-blur-sm hover:bg-black/50"
       )}
     >
       <span>{liked ? "❤️" : "🤍"}</span>

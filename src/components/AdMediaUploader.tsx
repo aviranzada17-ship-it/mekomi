@@ -1,10 +1,7 @@
 import { useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useSession } from "../context/SessionContext";
-
-export function isVideoUrl(url: string) {
-  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
-}
+import { isVideoUrl } from "../lib/businessImage";
 
 interface AdMediaUploaderProps {
   mediaUrl?: string;
@@ -60,7 +57,7 @@ export function AdMediaUploader({ mediaUrl, onChange }: AdMediaUploaderProps) {
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="flex h-32 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-xs font-semibold text-muted hover:border-coral hover:text-coral disabled:opacity-60"
+          className="flex h-32 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-xs font-semibold text-muted hover:border-spring hover:text-spring disabled:opacity-60"
         >
           {uploading ? (
             <span>מעלה...</span>

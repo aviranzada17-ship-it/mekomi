@@ -60,26 +60,29 @@ export function generateAiDescription(
   return `${opener}${userPart} ${closer}`;
 }
 
-function buildMenu(categoryName: string): MenuItem[] {
+// Empty rows for the owner to fill in. Rows left without a name are dropped on
+// publish, so no made-up item or price ever reaches the public page.
+function buildMenu(): MenuItem[] {
   return [
-    { id: "ai-m1", name: "מנה / פריט מוביל", price: 42, category: "הכי נמכר", description: `הצעה אוטומטית בקטגוריית ${categoryName} - לעדכן שם ומחיר` },
-    { id: "ai-m2", name: "מנה / פריט שני", price: 36, category: "התפריט שלנו" },
-    { id: "ai-m3", name: "תוספת / שתייה", price: 14, category: "תוספות" },
+    { id: "ai-m1", name: "", price: 0, category: "הכי נמכר" },
+    { id: "ai-m2", name: "", price: 0, category: "התפריט שלנו" },
+    { id: "ai-m3", name: "", price: 0, category: "תוספות" },
   ];
 }
 
-function buildServices(categoryName: string): ServiceItem[] {
+function buildServices(): ServiceItem[] {
   return [
-    { id: "ai-s1", name: `שירות בסיסי (${categoryName})`, durationMinutes: 45, price: 120 },
-    { id: "ai-s2", name: "שירות מורחב", durationMinutes: 75, price: 220 },
-    { id: "ai-s3", name: "פגישת ייעוץ", durationMinutes: 20, price: 0 },
+    { id: "ai-s1", name: "", durationMinutes: 45, price: 0 },
+    { id: "ai-s2", name: "", durationMinutes: 60, price: 0 },
+    { id: "ai-s3", name: "", durationMinutes: 20, price: 0 },
   ];
 }
 
-function buildProducts(categoryName: string): Product[] {
+function buildProducts(): Product[] {
   return [
-    { id: "ai-p1", name: `מוצר נבחר - ${categoryName}`, price: 99, inStock: true },
-    { id: "ai-p2", name: "מוצר נוסף", price: 149, inStock: true },
+    { id: "ai-p1", name: "", price: 0, inStock: true },
+    { id: "ai-p2", name: "", price: 0, inStock: true },
+    { id: "ai-p3", name: "", price: 0, inStock: true },
   ];
 }
 
@@ -100,10 +103,10 @@ export function generateAiDraft(input: {
     input.settlementName
   );
 
-  if (template === "food") return { description, menu: buildMenu(category?.name ?? "") };
-  if (template === "shop") return { description, products: buildProducts(category?.name ?? "") };
+  if (template === "food") return { description, menu: buildMenu() };
+  if (template === "shop") return { description, products: buildProducts() };
   if (template === "listing") return { description };
-  return { description, services: buildServices(category?.name ?? "") };
+  return { description, services: buildServices() };
 }
 
 export function newBusinessId(name: string): string {

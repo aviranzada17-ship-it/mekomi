@@ -1,7 +1,7 @@
 export function MissionStatement() {
   return (
     <section className="mx-auto max-w-5xl px-4 py-10">
-      <div className="rounded-[22px] bg-ink p-6 text-white shadow-soft sm:p-10">
+      <div className="rounded-[22px] bg-palm-deep p-6 text-white shadow-soft sm:p-10">
         <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-gold">
           <span>✦</span>
           האני מאמין שלנו

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { categoryById } from "../data/categories";
 import { settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
@@ -8,8 +8,8 @@ import { useCart } from "../context/CartContext";
 import { useUser } from "../context/UserContext";
 import { useBusinessPosts } from "../context/BusinessPostsContext";
 import { coverGradient } from "../lib/theme";
-import { imageForCategory } from "../lib/categoryImages";
-import { isVideoUrl } from "../components/AdMediaUploader";
+import { ConfirmDelete } from "../components/ConfirmDelete";
+import { coverImage, isVideoUrl } from "../lib/businessImage";
 import { LikeButton } from "../components/LikeButton";
 import { dayName, formatViews, telLink, wazeLink, whatsappLink } from "../lib/format";
 import { Button } from "../components/ui/Button";
@@ -25,21 +25,29 @@ type Tab = "offer" | "about" | "updates" | "reviews";
 
 export function BusinessPage() {
   const { id } = useParams();
-  const { getById, myBusinessIds, recordView } = useBusinesses();
+  const { getById, loading, myBusinessIds, recordView, addLead } = useBusinesses();
   const { postsForBusiness } = useBusinessPosts();
+  const cart = useCart();
+  const cartOpen = cart.businessId === id && cart.count > 0;
   const business = id ? getById(id) : undefined;
   const [tab, setTab] = useState<Tab>("offer");
+  const exists = !!business;
   const isOwnBusiness = !!id && myBusinessIds.includes(id);
 
   useEffect(() => {
-    if (id && !isOwnBusiness) recordView(id);
+    // wait for the data: until then we can't tell a visitor from the owner
+    if (id && exists && !isOwnBusiness) recordView(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, isOwnBusiness]);
+  }, [id, exists, isOwnBusiness]);
+
+  if (loading) {
+    return <div className="px-4 py-20 text-center text-sm text-muted">טוען...</div>;
+  }
 
   if (!business) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-16 text-center text-muted">
-        העסק לא נמצא. <Link to="/search" className="font-bold text-coral">חזרה לחיפוש</Link>
+        העסק לא נמצא. <Link to="/search" className="font-bold text-spring">חזרה לחיפוש</Link>
       </div>
     );
   }
@@ -51,7 +59,7 @@ export function BusinessPage() {
     business.template === "food" ? "תפריט" : business.template === "service" ? "שירותים" : "מוצרים";
   const hasActiveOffer =
     !!business.offerText && (!business.offerExpiresAt || new Date(business.offerExpiresAt) > new Date());
-  const coverPhoto = business.photoUrls?.[0] ?? imageForCategory(business.categoryId);
+  const coverPhoto = coverImage(business);
   const businessPosts = postsForBusiness(business.id);
 
   if (business.template === "listing") {
@@ -75,7 +83,9 @@ export function BusinessPage() {
         </Link>
         <div className="relative z-10">
           <div className="mb-1 flex flex-wrap items-center gap-2">
-            <Badge tone={open ? "success" : "muted"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
+            {business.openingHours.length > 0 && (
+              <Badge tone={open ? "open" : "dark"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
+            )}
             <Badge tone="dark">👁 {formatViews(business.viewCount)} צפו</Badge>
             {hasActiveOffer && <Badge tone="gold">🎁 הטבה</Badge>}
             <LikeButton businessId={business.id} likeCount={business.likeCount} size="sm" />
@@ -98,15 +108,15 @@ export function BusinessPage() {
 
       {/* quick info row */}
       <div className="mx-auto grid max-w-5xl grid-cols-3 gap-2 px-4 py-3">
-        <a href={wazeLink(business.address)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+        <a href={wazeLink(business)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
           <span className="text-xl">🧭</span>
           <span className="text-xs font-semibold text-ink">ניווט</span>
         </a>
-        <a href={whatsappLink(business.whatsapp)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+        <a href={whatsappLink(business.whatsapp || business.phone)} target="_blank" rel="noreferrer" onClick={() => addLead(business.id, "whatsapp")} className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
           <span className="text-xl">💬</span>
           <span className="text-xs font-semibold text-ink">וואטסאפ</span>
         </a>
-        <a href={telLink(business.phone)} className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+        <a href={telLink(business.phone)} onClick={() => addLead(business.id, "phone")} className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
           <span className="text-xl">📞</span>
           <span className="text-xs font-semibold text-ink">התקשרו</span>
         </a>
@@ -114,7 +124,7 @@ export function BusinessPage() {
 
       <div className="mx-auto max-w-5xl px-4">
         {hasActiveOffer && (
-          <div className="mb-4 flex items-center gap-2 rounded-2xl bg-coral/10 p-4 text-ink">
+          <div className="mb-4 flex items-center gap-2 rounded-2xl bg-spring/10 p-4 text-ink">
             <span className="text-2xl">🎁</span>
             <div>
               <div className="text-sm font-bold">הטבה פעילה</div>
@@ -129,7 +139,7 @@ export function BusinessPage() {
 
         {/* gallery */}
         <div className="flex gap-2 overflow-x-auto pb-2">
-          {(business.photoUrls?.length ? business.photoUrls : business.gallery.map(() => coverPhoto)).map((url, i) =>
+          {(business.photoUrls ?? []).map((url, i) =>
             isVideoUrl(url) ? (
               <video
                 key={i}
@@ -160,7 +170,7 @@ export function BusinessPage() {
               key={key}
               onClick={() => setTab(key)}
               className={`-mb-px border-b-2 px-3 py-2 text-sm font-bold transition-colors ${
-                tab === key ? "border-coral text-coral" : "border-transparent text-muted"
+                tab === key ? "border-spring text-spring" : "border-transparent text-muted"
               }`}
             >
               {label}
@@ -171,7 +181,7 @@ export function BusinessPage() {
         <div className="py-4">
           {tab === "offer" && business.template === "food" && <FoodTab businessId={business.id} menu={business.menu ?? []} />}
           {tab === "offer" && business.template === "service" && (
-            <ServicesTab businessId={business.id} businessName={business.name} services={business.services ?? []} />
+            <ServicesTab business={business} services={business.services ?? []} />
           )}
           {tab === "offer" && business.template === "shop" && (
             <ShopTab businessId={business.id} products={business.products ?? []} />
@@ -181,6 +191,9 @@ export function BusinessPage() {
               <p className="text-sm leading-relaxed text-ink/90">{business.description}</p>
               <div className="rounded-xl bg-surface p-4 text-sm shadow-soft">
                 <div className="font-bold text-ink">שעות פתיחה</div>
+                {business.openingHours.length === 0 && (
+                  <p className="mt-1 text-muted">לא פורסמו שעות. כדאי להתקשר לפני שמגיעים.</p>
+                )}
                 <ul className="mt-2 space-y-1 text-muted">
                   {business.openingHours.map((h, i) => (
                     <li key={i} className="flex justify-between">
@@ -192,7 +205,7 @@ export function BusinessPage() {
               </div>
               <div className="rounded-xl bg-surface p-4 text-sm shadow-soft">
                 <div className="font-bold text-ink">כתובת</div>
-                <p className="mt-1 text-muted">{business.address}, {settlementName}</p>
+                <p className="mt-1 text-muted">{business.address && business.address !== settlementName ? `${business.address}, ${settlementName}` : settlementName}</p>
               </div>
             </div>
           )}
@@ -225,10 +238,10 @@ export function BusinessPage() {
         </div>
       </div>
 
-      {business.template === "food" && <FoodCartBar businessId={business.id} businessName={business.name} />}
-      {business.template === "shop" && <FoodCartBar businessId={business.id} businessName={business.name} />}
+      {business.template === "food" && <CartBar business={business} />}
+      {business.template === "shop" && <CartBar business={business} />}
 
-      <CustomerChatWidget business={business} />
+      {!cartOpen && <CustomerChatWidget business={business} />}
 
       <Footer />
     </div>
@@ -264,17 +277,9 @@ function FoodTab({ businessId, menu }: { businessId: string; menu: MenuItem[] })
                   <div>
                     <div className="font-semibold text-ink">{item.name}</div>
                     {item.description && <div className="text-xs text-muted">{item.description}</div>}
-                    <div className="mt-1 text-sm font-bold text-coral">{item.price} ₪</div>
+                    <div className="mt-1 text-sm font-bold text-spring">{item.price} ₪</div>
                   </div>
-                  <Button
-                    size="sm"
-                    variant={qty > 0 ? "secondary" : "primary"}
-                    disabled={shabbat}
-                    title={shabbat ? "זמין במוצאי שבת" : undefined}
-                    onClick={() => addItem(businessId, item)}
-                  >
-                    {qty > 0 ? `בסל (${qty}) +` : "הוסיפו לסל"}
-                  </Button>
+                  <QuantityButton qty={qty} itemId={item.id} disabled={shabbat} onAdd={() => addItem(businessId, item)} />
                 </div>
               );
             })}
@@ -298,21 +303,13 @@ function ShopTab({ businessId, products }: { businessId: string; products: Produ
           <div key={p.id} className="rounded-xl bg-surface p-3 shadow-soft">
             <div className="mb-2 h-20 rounded-lg" style={{ background: coverGradient("gold") }} />
             <div className="text-sm font-semibold text-ink">{p.name}</div>
-            <div className="text-sm font-bold text-coral">{p.price} ₪</div>
+            <div className="text-sm font-bold text-spring">{p.price} ₪</div>
             {!p.inStock ? (
               <span className="mt-2 block text-xs text-muted">לא במלאי</span>
             ) : (
-              <Button
-                size="sm"
-                fullWidth
-                className="mt-2"
-                variant={qty > 0 ? "secondary" : "primary"}
-                disabled={shabbat}
-                title={shabbat ? "זמין במוצאי שבת" : undefined}
-                onClick={() => addItem(businessId, p)}
-              >
-                {qty > 0 ? `בסל (${qty}) +` : "הוסיפו לסל"}
-              </Button>
+              <div className="mt-2">
+                <QuantityButton qty={qty} itemId={p.id} disabled={shabbat} onAdd={() => addItem(businessId, p)} />
+              </div>
             )}
           </div>
         );
@@ -321,31 +318,72 @@ function ShopTab({ businessId, products }: { businessId: string; products: Produ
   );
 }
 
-function ServicesTab({
-  businessId,
-  businessName,
-  services,
+function QuantityButton({
+  qty,
+  itemId,
+  disabled,
+  onAdd,
 }: {
-  businessId: string;
-  businessName: string;
-  services: ServiceItem[];
+  qty: number;
+  itemId: string;
+  disabled: boolean;
+  onAdd: () => void;
 }) {
+  const { updateQuantity } = useCart();
+  if (qty === 0) {
+    return (
+      <Button size="sm" className="shrink-0" disabled={disabled} title={disabled ? "זמין במוצאי שבת" : undefined} onClick={onAdd}>
+        הוסיפו לסל
+      </Button>
+    );
+  }
+  const step = "flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg text-lg font-bold text-ink";
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <button type="button" aria-label="הוספת יחידה" disabled={disabled} onClick={onAdd} className={step}>+</button>
+      <span className="min-w-5 text-center text-sm font-bold text-ink">{qty}</span>
+      <button type="button" aria-label="הסרת יחידה" onClick={() => updateQuantity(itemId, qty - 1)} className={step}>−</button>
+    </div>
+  );
+}
+
+// Orders and bookings reach the business as a WhatsApp message - there is no
+// payment or calendar behind them, so the business confirms with the customer.
+const sendToBusiness = (business: Business, message: string) =>
+  window.open(whatsappLink(business.whatsapp || business.phone, message), "_blank", "noopener");
+
+const SLOTS = ["08:00", "09:30", "11:00", "12:30", "14:00", "15:30", "17:00", "18:30", "20:00"];
+
+function ServicesTab({ business, services }: { business: Business; services: ServiceItem[] }) {
   const { addOrder } = useUser();
+  const { addLead } = useBusinesses();
   const shabbat = useShabbatMode();
   const [selected, setSelected] = useState<ServiceItem | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
+  // Only offer times the business is actually open and that haven't passed.
   const nextDays = useMemo(() => {
-    return Array.from({ length: 6 }).map((_, i) => {
-      const d = new Date();
-      d.setDate(d.getDate() + i);
-      return d;
-    });
-  }, []);
+    const now = new Date();
+    return Array.from({ length: 10 })
+      .map((_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() + i);
+        d.setHours(0, 0, 0, 0);
+        const slots = SLOTS.filter((t) => {
+          const [h, m] = t.split(":").map(Number);
+          const at = new Date(d);
+          at.setHours(h, m);
+          return at > now && (business.openingHours.length === 0 || isOpenNow(business, at));
+        });
+        return { date: d, slots };
+      })
+      .filter((d) => d.slots.length > 0)
+      .slice(0, 7);
+  }, [business]);
 
-  const slots = ["09:00", "10:30", "12:00", "14:00", "16:30", "18:00"];
+  const slots = nextDays.find((d) => d.date.toISOString() === date)?.slots ?? [];
 
   if (!services.length) return <EmptyState text="רשימת השירותים עדיין לא עודכנה." />;
 
@@ -353,12 +391,13 @@ function ServicesTab({
     return (
       <div className="rounded-2xl bg-success/10 p-6 text-center">
         <div className="text-3xl">✅</div>
-        <h3 className="mt-2 font-bold text-ink">התור נקבע בהצלחה!</h3>
+        <h3 className="mt-2 font-bold text-ink">בקשת התור מוכנה בוואטסאפ</h3>
         <p className="mt-1 text-sm text-muted">
           {selected.name} · {new Date(date).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" })} בשעה {time}
         </p>
-        <Button size="sm" variant="secondary" className="mt-4" onClick={() => { setConfirmed(false); setSelected(null); }}>
-          קביעת תור נוסף
+        <p className="mt-2 text-sm text-ink">שלחו את ההודעה שנפתחה. התור נקבע אחרי ש{business.name} יאשרו לכם.</p>
+        <Button size="sm" variant="secondary" className="mt-4" onClick={() => { setConfirmed(false); setSelected(null); setDate(null); setTime(null); }}>
+          בקשת תור נוסף
         </Button>
       </div>
     );
@@ -372,7 +411,7 @@ function ServicesTab({
             key={s.id}
             onClick={() => setSelected(s)}
             className={`flex w-full items-center justify-between rounded-xl p-3 text-right shadow-soft transition-colors ${
-              selected?.id === s.id ? "bg-coral text-white" : "bg-surface text-ink"
+              selected?.id === s.id ? "bg-action text-white" : "bg-surface text-ink"
             }`}
           >
             <div>
@@ -390,15 +429,18 @@ function ServicesTab({
         <div className="rounded-xl bg-surface p-4 shadow-soft">
           <div className="mb-2 font-bold text-ink">בחרו יום</div>
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {nextDays.map((d) => {
+            {nextDays.map(({ date: d }) => {
               const iso = d.toISOString();
               const active = date === iso;
               return (
                 <button
                   key={iso}
-                  onClick={() => setDate(iso)}
+                  onClick={() => {
+                    setDate(iso);
+                    setTime(null);
+                  }}
                   className={`shrink-0 rounded-xl px-3 py-2 text-center text-xs font-bold ${
-                    active ? "bg-plum text-white" : "bg-bg text-ink"
+                    active ? "bg-palm text-white" : "bg-bg text-ink"
                   }`}
                 >
                   <div>{d.toLocaleDateString("he-IL", { weekday: "short" })}</div>
@@ -417,7 +459,7 @@ function ServicesTab({
                     key={t}
                     onClick={() => setTime(t)}
                     className={`rounded-full px-3 py-1.5 text-sm font-bold ${
-                      time === t ? "bg-coral text-white" : "bg-bg text-ink"
+                      time === t ? "bg-action text-white" : "bg-bg text-ink"
                     }`}
                   >
                     {t}
@@ -434,16 +476,19 @@ function ServicesTab({
               disabled={shabbat}
               title={shabbat ? "זמין במוצאי שבת" : undefined}
               onClick={() => {
+                const when = `${new Date(date).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" })} בשעה ${time}`;
+                sendToBusiness(business, `שלום, הגעתי דרך "מרחב 90" ואשמח לקבוע תור: ${selected.name}, ${when}. אפשר לאשר?`);
+                addLead(business.id, "whatsapp");
                 addOrder({
-                  businessId,
-                  businessName,
-                  summary: `תור: ${selected.name}`,
+                  businessId: business.id,
+                  businessName: business.name,
+                  summary: `בקשת תור: ${selected.name}, ${when}`,
                   pointsEarned: 15,
                 });
                 setConfirmed(true);
               }}
             >
-              אישור תור - {selected.name}
+              שליחת בקשת תור בוואטסאפ
             </Button>
           )}
         </div>
@@ -461,6 +506,7 @@ function ReviewsTab({ business }: { business: Business }) {
   const [text, setText] = useState("");
   const [thanked, setThanked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const reviewed = hasReviewed(business.id);
   const reviews = business.reviews;
@@ -468,6 +514,7 @@ function ReviewsTab({ business }: { business: Business }) {
   const submit = async () => {
     if (!author.trim() || !text.trim() || submitting) return;
     setSubmitting(true);
+    setFailed(false);
     try {
       await addReview(business.id, { authorName: author.trim(), rating: stars, text: text.trim() });
       markReviewed(business.id);
@@ -478,6 +525,7 @@ function ReviewsTab({ business }: { business: Business }) {
       setStars(5);
     } catch (e) {
       console.error(e); // eslint-disable-line no-console
+      setFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -485,7 +533,7 @@ function ReviewsTab({ business }: { business: Business }) {
 
   return (
     <div className="space-y-3">
-      {!reviewed && (
+      {(!reviewed || thanked) && (
         <div className="rounded-xl bg-surface p-4 shadow-soft">
           {thanked ? (
             <p className="text-sm font-semibold text-success">✅ תודה על הביקורת שלכם!</p>
@@ -505,6 +553,7 @@ function ReviewsTab({ business }: { business: Business }) {
                     key={n}
                     type="button"
                     onClick={() => setStars(n)}
+                    aria-label={`${n} כוכבים`}
                     className={n <= stars ? "text-gold" : "text-border"}
                   >
                     ★
@@ -524,6 +573,9 @@ function ReviewsTab({ business }: { business: Business }) {
                 </Button>
                 <button onClick={() => setWriting(false)} className="text-xs text-muted">ביטול</button>
               </div>
+              {failed && (
+                <p className="text-xs font-semibold text-red-600">הביקורת לא נשמרה. בדקו את החיבור לאינטרנט ונסו שוב.</p>
+              )}
             </div>
           )}
         </div>
@@ -549,46 +601,49 @@ function EmptyState({ text }: { text: string }) {
   return <div className="rounded-xl bg-surface p-8 text-center text-sm text-muted shadow-soft">{text}</div>;
 }
 
-function FoodCartBar({ businessId, businessName }: { businessId: string; businessName: string }) {
-  const { businessId: cartBiz, total, count, clear } = useCart();
+function CartBar({ business }: { business: Business }) {
+  const { businessId: cartBiz, items, total, count, clear } = useCart();
   const { addOrder } = useUser();
+  const { addLead } = useBusinesses();
   const shabbat = useShabbatMode();
-  const [paying, setPaying] = useState(false);
   const [done, setDone] = useState(false);
 
   if (done) {
     return (
-      <div className="fixed inset-x-0 bottom-16 z-30 mx-auto max-w-5xl px-4">
-        <div className="rounded-2xl bg-success p-4 text-center text-white shadow-float">
-          ✅ ההזמנה התקבלה! העסק יחזור אליכם בהקדם.
+      <div className="fixed inset-x-0 bottom-20 z-30 mx-auto max-w-5xl px-4" role="status">
+        <div className="rounded-2xl bg-success-fill p-4 text-center text-sm font-semibold text-white shadow-float">
+          ההזמנה מוכנה בוואטסאפ. שלחו אותה, ו{business.name} יאשרו לכם ויתאמו תשלום.
         </div>
       </div>
     );
   }
 
-  if (cartBiz !== businessId || count === 0) return null;
+  if (cartBiz !== business.id || count === 0) return null;
 
-  const confirmPayment = () => {
-    addOrder({ businessId, businessName, summary: `הזמנה (${count} פריטים)`, pointsEarned: 15 });
+  const sendOrder = () => {
+    const lines = items.map((i) => `• ${i.name} × ${i.quantity} - ${i.price * i.quantity} ₪`).join("\n");
+    sendToBusiness(business, `שלום, הגעתי דרך "מרחב 90" ואשמח להזמין:\n${lines}\nסה"כ: ${total} ₪`);
+    addLead(business.id, "whatsapp");
+    addOrder({
+      businessId: business.id,
+      businessName: business.name,
+      summary: count === 1 ? "הזמנה (פריט אחד)" : `הזמנה (${count} פריטים)`,
+      pointsEarned: 15,
+    });
     clear();
-    setPaying(false);
     setDone(true);
-    setTimeout(() => setDone(false), 4000);
+    setTimeout(() => setDone(false), 6000);
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-16 z-30 mx-auto max-w-5xl px-4">
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink p-3 text-white shadow-float">
-        <div className="text-sm font-bold">{count} פריטים · {total} ₪</div>
-        {paying ? (
-          <Button size="sm" variant="success" disabled={shabbat} onClick={confirmPayment}>
-            אישור תשלום (דמו)
-          </Button>
-        ) : (
-          <Button size="sm" disabled={shabbat} title={shabbat ? "זמין במוצאי שבת" : undefined} onClick={() => setPaying(true)}>
-            מעבר לתשלום
-          </Button>
-        )}
+    <div className="fixed inset-x-0 bottom-20 z-30 mx-auto max-w-5xl px-4">
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-palm-deep p-3 text-white shadow-float">
+        <div className="text-sm font-bold">
+          {count === 1 ? "פריט אחד" : `${count} פריטים`}, {total} ₪
+        </div>
+        <Button size="sm" disabled={shabbat} title={shabbat ? "זמין במוצאי שבת" : undefined} onClick={sendOrder}>
+          שליחת ההזמנה בוואטסאפ
+        </Button>
       </div>
     </div>
   );
@@ -597,7 +652,8 @@ function FoodCartBar({ businessId, businessName }: { businessId: string; busines
 function ListingDetailPage({ business }: { business: ReturnType<typeof useBusinesses>["businesses"][number] }) {
   const category = categoryById(business.categoryId);
   const settlementName = settlementLabel(business);
-  const { addLead } = useBusinesses();
+  const { addLead, myBusinessIds, removeBusiness } = useBusinesses();
+  const navigate = useNavigate();
   const { isJobSaved, toggleSaveJob } = useUser();
   const d = business.listingDetails;
   const isJob = business.categoryId === "jobs";
@@ -609,7 +665,7 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
     <div className="pb-24">
       <div className="relative flex h-44 flex-col justify-end p-4 text-white">
         <img
-          src={business.photoUrls?.[0] ?? imageForCategory(business.categoryId)}
+          src={coverImage(business)}
           alt={business.name}
           className="absolute inset-0 h-full w-full object-cover"
         />
@@ -646,10 +702,11 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
         {d && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {d.price !== undefined && (
-              <Stat label={business.listingKind === "job" ? "שכר" : "מחיר"} value={`${d.price.toLocaleString("he-IL")} ₪`} />
+              <Stat label={business.listingKind === "job" ? "שכר" : business.listingKind === "rent" ? "שכירות לחודש" : "מחיר"} value={`${d.price.toLocaleString("he-IL")} ₪`} />
             )}
             {d.rooms !== undefined && <Stat label="חדרים" value={String(d.rooms)} />}
             {d.sizeSqm !== undefined && <Stat label="מ״ר" value={String(d.sizeSqm)} />}
+            {d.floor !== undefined && <Stat label="קומה" value={String(d.floor)} />}
             {d.employmentType && <Stat label="סוג משרה" value={d.employmentType} />}
             {(business.leadCount ?? 0) > 0 && <Stat label="פניות" value={String(business.leadCount)} />}
           </div>
@@ -660,16 +717,36 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
         </p>
 
         <div className="grid grid-cols-3 gap-2">
-          <a href={wazeLink(business.address)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+          <a href={wazeLink(business)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
             <span className="text-xl">🧭</span><span className="text-xs font-semibold">ניווט</span>
           </a>
-          <a href={whatsappLink(business.whatsapp)} target="_blank" rel="noreferrer" onClick={() => logLead("whatsapp")} className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
+          <a href={whatsappLink(business.whatsapp || business.phone)} target="_blank" rel="noreferrer" onClick={() => logLead("whatsapp")} className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
             <span className="text-xl">💬</span><span className="text-xs font-semibold">וואטסאפ</span>
           </a>
           <a href={telLink(business.phone)} onClick={() => logLead("phone")} className="flex flex-col items-center gap-1 rounded-xl bg-surface p-3 text-center shadow-soft">
             <span className="text-xl">📞</span><span className="text-xs font-semibold">התקשרו</span>
           </a>
         </div>
+
+        {myBusinessIds.includes(business.id) && (
+          <div className="rounded-xl bg-surface p-4 shadow-soft">
+            <div className="text-sm font-bold text-ink">זו המודעה שלכם</div>
+            {d?.publishedUntil && (
+              <p className="mt-1 text-xs text-muted">
+                {new Date(d.publishedUntil).getTime() > Date.now() ? "מפורסמת עד " : "לא מוצגת לאחרים מאז "}
+                {new Date(d.publishedUntil).toLocaleDateString("he-IL")}
+              </p>
+            )}
+            <ConfirmDelete
+              label="הסרת המודעה"
+              question="למחוק את המודעה לצמיתות?"
+              onDelete={async () => {
+                await removeBusiness(business.id);
+                navigate("/account");
+              }}
+            />
+          </div>
+        )}
       </div>
       <Footer />
     </div>

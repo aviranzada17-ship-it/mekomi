@@ -46,8 +46,11 @@ export function StoriesProvider({ children }: { children: ReactNode }) {
       });
   }, [ready]);
 
+  // Newest first, so the first story seen per business is its live one.
   const activeStories = stories.filter(
-    (s) => Date.now() - new Date(s.createdAt).getTime() < STORY_LIFETIME_MS
+    (s, i) =>
+      Date.now() - new Date(s.createdAt).getTime() < STORY_LIFETIME_MS &&
+      stories.findIndex((other) => other.businessId === s.businessId) === i
   );
 
   const storyForBusiness = (businessId: string) =>

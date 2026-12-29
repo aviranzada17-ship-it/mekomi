@@ -20,6 +20,7 @@ import { BusinessPostsProvider } from "./context/BusinessPostsContext";
 import { CommunityBoard } from "./pages/CommunityBoard";
 import { JobsBoard } from "./pages/JobsBoard";
 import { Terms } from "./pages/Terms";
+import { NotFound } from "./pages/NotFound";
 
 function App() {
   return (
@@ -46,6 +47,7 @@ function App() {
                             <Route path="community" element={<CommunityBoard />} />
                             <Route path="jobs" element={<JobsBoard />} />
                             <Route path="terms" element={<Terms />} />
+                            <Route path="*" element={<NotFound />} />
                           </Route>
                         </Routes>
                       </BrowserRouter>

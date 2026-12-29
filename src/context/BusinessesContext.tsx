@@ -10,7 +10,8 @@ interface BusinessesContextValue {
   businesses: Business[];
   loading: boolean;
   addBusiness: (business: Business) => Promise<void>;
-  updateBusiness: (id: string, patch: Partial<Business>) => void;
+  updateBusiness: (id: string, patch: Partial<Business>) => Promise<boolean>;
+  removeBusiness: (id: string) => Promise<void>;
   myBusinessIds: string[];
   getById: (id: string) => Business | undefined;
   addReview: (businessId: string, review: { authorName: string; rating: number; text: string }) => Promise<void>;
@@ -153,7 +154,7 @@ function toRow(patch: Partial<Business>): Record<string, unknown> {
 
 export function BusinessesProvider({ children }: { children: ReactNode }) {
   const { userId, ready } = useSession();
-  const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [allBusinesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadAll = async () => {
@@ -175,6 +176,16 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
     if (!ready) return;
     loadAll().finally(() => setLoading(false));
   }, [ready]);
+
+  // Paid listings run for 30 days; once expired only their owner still sees them.
+  const businesses = useMemo(
+    () =>
+      allBusinesses.filter((b) => {
+        const until = b.listingDetails?.publishedUntil;
+        return !until || new Date(until).getTime() > Date.now() || b.ownerId === userId;
+      }),
+    [allBusinesses, userId]
+  );
 
   const getById = (id: string) => businesses.find((b) => b.id === id);
 
@@ -343,17 +354,27 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
     await refreshBusiness(businessId);
   };
 
-  const updateBusiness = (id: string, patch: Partial<Business>) => {
+  const removeBusiness = async (id: string) => {
+    const { data, error } = await supabase.from("businesses").delete().eq("id", id).select("id");
+    if (error || !data?.length) throw new Error(error?.message ?? "not the owner");
+    setBusinesses((prev) => prev.filter((b) => b.id !== id));
+  };
+
+  // Applies the change on screen right away, then saves it. If the server
+  // rejects it, the real row is loaded back. Resolves to whether it was saved.
+  const updateBusiness = async (id: string, patch: Partial<Business>): Promise<boolean> => {
     const row = toRow(patch);
     setBusinesses((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
-    if (Object.keys(row).length === 0) return;
-    void supabase
+    if (Object.keys(row).length === 0) return true;
+    const { data, error } = await supabase
       .from("businesses")
       .update(row as Database["public"]["Tables"]["businesses"]["Update"])
       .eq("id", id)
-      .then(({ error }) => {
-        if (error) console.error("Failed to update business:", error.message); // eslint-disable-line no-console
-      });
+      .select("id");
+    if (!error && data?.length) return true;
+    console.error("Failed to update business:", error?.message ?? "not the owner"); // eslint-disable-line no-console
+    await refreshBusiness(id);
+    return false;
   };
 
   const addReview = async (businessId: string, review: { authorName: string; rating: number; text: string }) => {
@@ -371,6 +392,7 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
   };
 
   const addLead = (businessId: string, channel: "whatsapp" | "phone") => {
+    if (myBusinessIds.includes(businessId)) return; // owners testing their own page aren't leads
     setBusinesses((prev) =>
       prev.map((b) => (b.id === businessId ? { ...b, leadCount: (b.leadCount ?? 0) + 1 } : b))
     );
@@ -399,6 +421,7 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
         loading,
         addBusiness,
         updateBusiness,
+        removeBusiness,
         myBusinessIds,
         getById,
         addReview,

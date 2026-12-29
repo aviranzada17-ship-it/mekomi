@@ -123,6 +123,7 @@ export interface PriceAlert {
 export type CommunityPostType = "lost-found" | "carpool" | "secondhand" | "event";
 
 export interface CommunityPost {
+  authorId?: string;
   id: string;
   type: CommunityPostType;
   title: string;
