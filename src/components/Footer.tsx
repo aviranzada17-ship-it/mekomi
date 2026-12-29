@@ -11,6 +11,9 @@ export function Footer() {
           </div>
           <nav className="flex flex-wrap justify-center gap-4 text-sm text-muted">
             <Link to="/search" className="hover:text-spring">כל העסקים</Link>
+            <Link to="/request" className="hover:text-spring">דרוש לי שירות</Link>
+            <Link to="/jobs" className="hover:text-spring">דרושים</Link>
+            <Link to="/community" className="hover:text-spring">לוח קהילתי</Link>
             <Link to="/new-business" className="hover:text-spring">הוספת עסק</Link>
             <Link to="/account" className="hover:text-spring">אזור אישי</Link>
             <Link to="/dashboard" className="hover:text-spring">ניהול העסק</Link>

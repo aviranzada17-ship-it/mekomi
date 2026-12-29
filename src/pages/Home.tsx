@@ -48,14 +48,17 @@ export function Home() {
       <StoriesRow />
       <CommunityUpdates />
 
-      <section className="mx-auto max-w-5xl px-4 pt-6">
-        <Link
-          to="/community"
-          className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-soft hover:brightness-95"
-        >
-          <span className="text-sm font-bold text-ink">📋 לוח קהילתי - אבדות ומציאות, טרמפים ויד שנייה</span>
-          <span className="text-sm font-semibold text-spring">כניסה ←</span>
-        </Link>
+      <section className="mx-auto grid max-w-5xl gap-2 px-4 pt-6 sm:grid-cols-3">
+        {[
+          { to: "/request", title: "🔧 דרוש לי שירות", text: "בעלי מקצוע לפי קרבה אליכם" },
+          { to: "/community", title: "📋 לוח קהילתי", text: "אבדות ומציאות, טרמפים ויד שנייה" },
+          { to: "/jobs", title: "💼 דרושים", text: "משרות ומחפשי עבודה באזור" },
+        ].map((item) => (
+          <Link key={item.to} to={item.to} className="rounded-2xl bg-surface p-4 shadow-soft hover:brightness-95">
+            <span className="block text-sm font-bold text-ink">{item.title}</span>
+            <span className="mt-0.5 block text-xs text-muted">{item.text}</span>
+          </Link>
+        ))}
       </section>
 
       <AdCarousel />
