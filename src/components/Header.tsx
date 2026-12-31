@@ -12,7 +12,10 @@ export function Header() {
         <Link to="/" className="flex items-center gap-2.5">
           <span className="flex flex-col leading-tight">
             <Logo />
-            <span className="mt-1 whitespace-nowrap text-[11px] font-medium text-muted">מהבקעה ועד הכנרת</span>
+            <span className="mt-1 whitespace-nowrap text-[11px] font-medium text-muted">
+              <span className="lg:hidden">הבקעה, בית שאן ועמק הירדן</span>
+              <span className="hidden lg:inline">הבקעה, עמק בית שאן והמעיינות ועמק הירדן</span>
+            </span>
           </span>
         </Link>
 

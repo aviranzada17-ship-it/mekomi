@@ -9,7 +9,7 @@ import { OpeningHoursEditor } from "./OpeningHoursEditor";
 // Rendered with key={business.id} so switching business resets the draft.
 export function BusinessDetailsEditor({ business }: { business: Business }) {
   const { updateBusiness, removeBusiness } = useBusinesses();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [draft, setDraft] = useState({
     name: business.name,
@@ -43,7 +43,7 @@ export function BusinessDetailsEditor({ business }: { business: Business }) {
   };
 
   return (
-    <div className="rounded-2xl bg-surface p-4 shadow-soft lg:col-span-3">
+    <div className="rounded-2xl bg-surface p-4 shadow-soft">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

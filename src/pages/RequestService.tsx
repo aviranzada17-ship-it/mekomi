@@ -185,7 +185,7 @@ export function RequestService() {
                             🧭
                           </a>
                           <a
-                            href={whatsappLink(b.whatsapp || b.phone, details ? `שלום, ${details}` : undefined)}
+                            href={whatsappLink(b.whatsapp || b.phone, details.trim() || undefined)}
                             target="_blank"
                             rel="noreferrer"
                             onClick={() => addLead(b.id, "whatsapp")}

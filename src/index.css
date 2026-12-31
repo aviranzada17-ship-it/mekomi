@@ -153,6 +153,29 @@ h1, h2, h3, h4, h5, h6 {
     opacity: 0.8;
   }
 
+  /* The colour set an owner picked for their page: overriding the action and
+     accent tokens recolours every button, tab and price inside it. */
+  .page-theme-spring { --theme-deep: #0A3A40; }
+  .page-theme-palm { --theme-deep: #15382F; --color-action: #2F5D43; --color-spring: #2F5D43; --color-spring-light: #6FA585; }
+  .page-theme-honey { --theme-deep: #40260A; --color-action: #8F5A12; --color-spring: #85520F; --color-spring-light: #E5A93F; }
+  .page-theme-sunset { --theme-deep: #4A1C2B; --color-action: #B5443A; --color-spring: #A83C33; --color-spring-light: #F0A06A; }
+  .page-theme-pomegranate { --theme-deep: #3F0E1E; --color-action: #9B2346; --color-spring: #9B2346; --color-spring-light: #D9688A; }
+  .page-theme-kinneret { --theme-deep: #0F2C4D; --color-action: #1F5C99; --color-spring: #1F5C99; --color-spring-light: #5E9BD6; }
+  html.dark .page-theme-palm { --color-spring: #8CC9A4; }
+  html.dark .page-theme-honey { --color-spring: #E9B65C; }
+  html.dark .page-theme-sunset { --color-spring: #F39A8B; }
+  html.dark .page-theme-pomegranate { --color-spring: #F08CA8; }
+  html.dark .page-theme-kinneret { --color-spring: #8DBBEA; }
+
+  .page-hero-shade {
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--theme-deep) 94%, transparent),
+      color-mix(in srgb, var(--theme-deep) 55%, transparent) 45%,
+      color-mix(in srgb, var(--theme-deep) 12%, transparent) 80%
+    );
+  }
+
   .marquee-track {
     animation: marquee-scroll 32s linear infinite;
   }

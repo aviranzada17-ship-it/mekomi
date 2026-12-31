@@ -41,7 +41,7 @@ export function JobsBoard() {
   return (
     <>
     <div className="mx-auto max-w-4xl px-4 py-8 pb-24">
-      <h1 className="font-display text-2xl font-bold text-ink">💼 לוח הדרושים של הבקעה, עמק המעיינות ועמק הירדן</h1>
+      <h1 className="font-display text-2xl font-bold text-ink">💼 לוח הדרושים של הבקעה, עמק בית שאן והמעיינות ועמק הירדן</h1>
       <p className="mt-1 text-sm text-muted">המקום שבו מעסיקים ומחפשי עבודה באזור נפגשים - בחינם, בלי תיווך.</p>
 
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -137,7 +137,7 @@ export function JobsBoard() {
                 <p className="mt-2 line-clamp-2 text-sm text-ink/90">{b.shortDescription}</p>
                 <div className="mt-3 flex gap-2">
                   <a
-                    href={whatsappLink(b.whatsapp, `שלום, ראיתי את "${b.name}" בלוח הדרושים`)}
+                    href={whatsappLink(b.whatsapp, `ראיתי את "${b.name}" בלוח הדרושים`)}
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => addLead(b.id, "whatsapp")}

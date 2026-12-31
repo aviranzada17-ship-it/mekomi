@@ -25,8 +25,12 @@ export const isValidPhone = (phone: string): boolean => {
   return digits.length >= 9 && digits.length <= 15;
 };
 
+// Every chat opened from the app starts by telling the business where the
+// customer came from.
+const WHATSAPP_GREETING = "שלום, הגעתי דרך אפליקציית מרחב 90";
+
 export const whatsappLink = (phone: string, text?: string) =>
-  `https://wa.me/${toInternational(phone)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+  `https://wa.me/${toInternational(phone)}?text=${encodeURIComponent(text ? `${WHATSAPP_GREETING}. ${text}` : WHATSAPP_GREETING)}`;
 
 export const telLink = (phone: string) => {
   const digits = phone.replace(/\D/g, "");

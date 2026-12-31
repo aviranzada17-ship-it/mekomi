@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { categories } from "../data/categories";
 import { settlementById, OTHER_SETTLEMENT_ID } from "../data/settlements";
 import { standardHours } from "../data/businesses";
@@ -12,6 +12,9 @@ import { LocationPicker } from "../components/LocationPicker";
 import { PhotoUploader } from "../components/PhotoUploader";
 import { OpeningHoursEditor } from "../components/OpeningHoursEditor";
 import { SettlementPicker } from "../components/SettlementPicker";
+import { EMPTY_CONSENT, TermsConsent, isConsentGiven } from "../components/TermsConsent";
+import { recordTermsAcceptance } from "../lib/terms";
+import { currentStage, isFreeNow } from "../lib/pricing";
 import { DEFAULT_CENTER } from "../lib/geo";
 import { isValidPhone } from "../lib/format";
 
@@ -74,7 +77,6 @@ export function NewBusiness() {
   const [products, setProducts] = useState<Product[]>([]);
   const [published, setPublished] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [listingPaying, setListingPaying] = useState(false);
 
   const category = categories.find((c) => c.id === categoryId)!;
   const isListing = category.template === "listing";
@@ -91,7 +93,6 @@ export function NewBusiness() {
   const handleCategoryChange = (id: string) => {
     setCategoryId(id);
     setDraftReady(false);
-    setListingPaying(false);
   };
 
   const listingDetails = useMemo(() => {
@@ -196,7 +197,8 @@ export function NewBusiness() {
   };
 
   const [publishError, setPublishError] = useState("");
-  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [consent, setConsent] = useState(EMPTY_CONSENT);
+  const termsAccepted = isConsentGiven(consent);
 
   const handlePublish = async () => {
     if (publishing || !termsAccepted) return;
@@ -224,6 +226,8 @@ export function NewBusiness() {
         products: products.filter((i) => i.name.trim()),
         listingDetails: finalListingDetails,
       };
+      // no page goes live without a saved record of who approved the terms
+      await recordTermsAcceptance(id, finalBusiness.name, consent.signerName);
       await addBusiness(finalBusiness);
       setPublished(id);
     } catch (e) {
@@ -243,11 +247,15 @@ export function NewBusiness() {
         <p className="text-sm text-muted">
           {isListing
             ? "המודעה חיה עכשיו באפליקציה ותופיע בקטגוריה הרלוונטית."
-            : "הדף שלכם חי עכשיו באפליקציה. אפשר לערוך אותו בכל שלב מניהול העסק שלכם."}
+            : "הדף באוויר. באזור האישי תראו כמה אנשים מבקרים, ותעצבו אותו שייראה בדיוק כמוכם."}
         </p>
-        <div className="flex gap-3">
-          <Button onClick={() => navigate(`/business/${published}`)}>צפייה בדף העסק</Button>
-          <Button variant="secondary" onClick={() => navigate("/dashboard")}>לניהול העסק</Button>
+        <div className="flex flex-wrap justify-center gap-3">
+          {!isListing && (
+            <Button onClick={() => navigate(`/dashboard?business=${encodeURIComponent(published)}`)}>לאזור האישי של העסק</Button>
+          )}
+          <Button variant={isListing ? "primary" : "secondary"} onClick={() => navigate(`/business/${published}`)}>
+            {isListing ? "צפייה במודעה" : "צפייה בדף"}
+          </Button>
         </div>
       </div>
     );
@@ -498,49 +506,20 @@ export function NewBusiness() {
                 </div>
               )}
 
-              <label className="flex cursor-pointer items-start gap-2 rounded-xl bg-bg p-3 text-xs text-ink">
-                <input
-                  type="checkbox"
-                  checked={termsAccepted}
-                  onChange={(e) => setTermsAccepted(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  קראתי ואני מסכים/ה ל
-                  <Link to="/terms" target="_blank" className="font-bold text-spring underline">
-                    תקנון רישום עסקים
-                  </Link>
-                  , לרבות האחריות המלאה שלי לתוכן שאני מפרסם ולמעבר לפרסום בתשלום החל מ-10.3.2027.
-                </span>
-              </label>
-
-              {isListing && !isJobListing ? (
-                listingPaying ? (
-                  <div className="space-y-2 rounded-xl bg-bg p-3">
-                    <p className="text-sm text-ink">
-                      דמי פרסום מודעה: <strong>₪19</strong> ל-30 יום - המודעה תופיע בחיפוש ובדף הבית לכל אורך התקופה.
-                    </p>
-                    <Button fullWidth size="lg" variant="success" disabled={publishing || !termsAccepted} onClick={handlePublish}>
-                      {publishing ? "מפרסם..." : "אישור תשלום (דמו) ופרסום"}
-                    </Button>
-                    <button onClick={() => setListingPaying(false)} className="w-full text-center text-xs text-muted">
-                      ביטול
-                    </button>
-                  </div>
-                ) : (
-                  <Button fullWidth size="lg" onClick={() => setListingPaying(true)}>🚀 המשיכו לפרסום</Button>
-                )
-              ) : (
-                <Button fullWidth size="lg" disabled={publishing || !termsAccepted} onClick={handlePublish}>
-                  {publishing ? "מפרסם..." : "🚀 פרסמו עכשיו (חינם)"}
-                </Button>
+              <TermsConsent value={consent} onChange={setConsent} />
+              <Button fullWidth size="lg" disabled={publishing || !termsAccepted} onClick={handlePublish}>
+                {publishing
+                  ? "מפרסם..."
+                  : isListing || isFreeNow()
+                    ? "אישור התקנון ופרסום, בחינם"
+                    : `אישור התקנון ופרסום, ${currentStage().price} ₪ לחודש`}
+              </Button>
+              {!termsAccepted && (
+                <p className="text-center text-xs text-muted">כדי לפרסם: קראו את התקנון עד הסוף, כתבו את שמכם וסמנו את האישור.</p>
               )}
               {publishError && (
                 <p className="text-center text-xs font-semibold text-red-600">{publishError}</p>
               )}
-              <p className="text-center text-xs text-muted">
-                הפרסום הוא באחריותכם - האפליקציה לא בודקת את התוכן לפני עלייתו לאוויר.
-              </p>
             </div>
           )}
         </div>

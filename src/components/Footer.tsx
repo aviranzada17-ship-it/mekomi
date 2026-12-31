@@ -22,7 +22,7 @@ export function Footer() {
           </nav>
         </div>
         <p className="mt-6 text-center text-xs text-muted/70">
-          © {new Date().getFullYear()} מרחב 90 · פלטפורמת הפרסום והמסחר המקומית של הבקעה, עמק המעיינות ועמק הירדן
+          © {new Date().getFullYear()} מרחב 90 · פלטפורמת הפרסום והמסחר המקומית של הבקעה, עמק בית שאן והמעיינות ועמק הירדן
         </p>
       </div>
     </footer>

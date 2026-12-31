@@ -11,7 +11,7 @@ export interface Database {
         Row: {
           id: string;
           name: string;
-          region: "בקעת הירדן" | "עמק המעיינות" | "עמק הירדן";
+          region: "בקעת הירדן" | "עמק בית שאן והמעיינות" | "עמק הירדן";
           lat: number;
           lng: number;
         };
@@ -81,6 +81,7 @@ export interface Database {
           ad_title: string | null;
           ad_media_url: string | null;
           settlement_name: string | null;
+          page_style: Record<string, unknown>;
           created_at: string;
         };
         Insert: Partial<Tables["businesses"]["Row"]> & {
@@ -324,6 +325,26 @@ export interface Database {
         Update: Partial<Tables["push_subscriptions"]["Row"]>;
         Relationships: [];
       };
+      terms_acceptances: {
+        Row: {
+          id: number;
+          user_id: string;
+          business_id: string;
+          business_name: string;
+          signer_name: string;
+          terms_version: string;
+          accepted_at: string;
+        };
+        Insert: {
+          user_id: string;
+          business_id: string;
+          business_name: string;
+          signer_name: string;
+          terms_version: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       property_requests: {
         Row: {
           id: string;
@@ -343,8 +364,13 @@ export interface Database {
         Relationships: [];
       };
     };
+
     Views: Record<string, never>;
     Functions: {
+      business_visit_stats: {
+        Args: { target_id: string };
+        Returns: { visitors: number; days: { day: string; visitors: number; views: number }[] } | null;
+      };
       increment_business_view: {
         Args: { target_id: string };
         Returns: void;

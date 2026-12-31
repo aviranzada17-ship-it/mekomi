@@ -15,7 +15,7 @@ export function WhatYouCanDo() {
     <section className="mx-auto max-w-5xl px-4 pb-4 pt-10">
       <h2 className="font-display text-2xl font-bold text-ink">מה אפשר לעשות כאן?</h2>
       <p className="mt-1 max-w-xl text-sm text-muted">
-        מרחב 90 הוא המקום של תושבי הבקעה והעמקים. אתם קובעים מי בולט בו, ואתם ממלאים אותו.
+        מרחב 90 הוא המקום של תושבי הבקעה, עמק בית שאן והמעיינות ועמק הירדן. אתם קובעים מי בולט בו, ואתם ממלאים אותו.
       </p>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-2 lg:gap-10">

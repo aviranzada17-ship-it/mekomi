@@ -9,6 +9,7 @@ import { PushNotificationsToggle } from "../components/PushNotificationsToggle";
 import { Button } from "../components/ui/Button";
 import { categoryById } from "../data/categories";
 import { settlements } from "../data/settlements";
+import { isFreeNow } from "../lib/pricing";
 
 const LEVELS = [
   { min: 0, label: "חבר/ת קהילה", icon: "🌱" },
@@ -174,7 +175,7 @@ export function Account() {
           <input readOnly value={referralLink} className="input min-w-0 flex-1 text-xs" />
           <Button size="sm" onClick={copyReferralLink}>{linkCopied ? "הקישור הועתק! ✓" : "העתקת קישור"}</Button>
           <a
-            href={`https://wa.me/?text=${encodeURIComponent(`מצטרפים אליי ל"מרחב 90" - פלטפורמת העסקים של הבקעה, עמק המעיינות ועמק הירדן! ${referralLink}`)}`}
+            href={`https://wa.me/?text=${encodeURIComponent(`מצטרפים אליי ל"מרחב 90" - פלטפורמת העסקים של הבקעה, עמק בית שאן והמעיינות ועמק הירדן! ${referralLink}`)}`}
             target="_blank"
             rel="noreferrer"
           >
@@ -265,7 +266,7 @@ export function Account() {
           <>
             <p className="mb-3 text-sm text-muted">עדיין לא פרסמתם עסק באפליקציה.</p>
             <Link to="/new-business">
-              <Button>פרסמו עסק חדש בחינם</Button>
+              <Button>{isFreeNow() ? "פרסמו עסק חדש בחינם" : "פרסמו עסק חדש"}</Button>
             </Link>
           </>
         ) : (
@@ -273,12 +274,12 @@ export function Account() {
             <ul className="mb-3 space-y-1 text-sm text-ink">
               {myBusinesses.map((b) => (
                 <li key={b.id}>
-                  <Link to={`/business/${b.id}`} className="font-semibold text-spring hover:underline">{b.name}</Link>
+                  <Link to={b.template === "listing" ? `/business/${b.id}` : `/dashboard?business=${encodeURIComponent(b.id)}`} className="font-semibold text-spring hover:underline">{b.name}</Link>
                 </li>
               ))}
             </ul>
             <Link to="/dashboard">
-              <Button variant="secondary">לדשבורד ניהול העסק</Button>
+              <Button variant="secondary">לאזור האישי של העסק</Button>
             </Link>
           </>
         )}

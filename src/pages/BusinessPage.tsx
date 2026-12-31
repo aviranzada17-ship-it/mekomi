@@ -7,8 +7,8 @@ import { useBusinesses } from "../context/BusinessesContext";
 import { useCart } from "../context/CartContext";
 import { useUser } from "../context/UserContext";
 import { useBusinessPosts } from "../context/BusinessPostsContext";
-import { coverGradient } from "../lib/theme";
 import { hasActiveOffer } from "../lib/deals";
+import { parsePageStyle } from "../lib/pageStyle";
 import { ConfirmDelete } from "../components/ConfirmDelete";
 import { coverImage, isVideoUrl } from "../lib/businessImage";
 import { LikeButton } from "../components/LikeButton";
@@ -16,6 +16,9 @@ import { dayName, formatViews, telLink, wazeLink, whatsappLink } from "../lib/fo
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { Footer } from "../components/Footer";
+import { BusinessHero } from "../components/BusinessHero";
+import { OwnerWindow } from "../components/owner/OwnerWindow";
+import { OwnerStats } from "../components/owner/OwnerStats";
 import { useShabbatMode } from "../lib/useShabbatMode";
 import { LoyaltyCard } from "../components/LoyaltyCard";
 import { CustomerChatWidget } from "../components/CustomerChatWidget";
@@ -53,13 +56,12 @@ export function BusinessPage() {
     );
   }
 
-  const category = categoryById(business.categoryId);
   const settlementName = settlementLabel(business);
   const open = isOpenNow(business);
   const offerLabel =
     business.template === "food" ? "תפריט" : business.template === "service" ? "שירותים" : "מוצרים";
   const showOffer = hasActiveOffer(business);
-  const coverPhoto = coverImage(business);
+  const style = business.pageStyle ?? parsePageStyle(null);
   const businessPosts = postsForBusiness(business.id);
 
   if (business.template === "listing") {
@@ -67,22 +69,13 @@ export function BusinessPage() {
   }
 
   return (
-    <div className="pb-24">
-      <div className="relative flex h-56 flex-col justify-end p-4 text-white">
-        <img
-          src={coverPhoto}
-          alt={business.name}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-black/0" />
-        <Link
-          to="/search"
-          className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm"
-        >
-          →
-        </Link>
-        <div className="relative z-10">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
+    <div className={`page-theme-${style.theme} pb-24`}>
+      {isOwnBusiness && <OwnerWindow business={business} postCount={businessPosts.length} />}
+      <BusinessHero
+        business={business}
+        style={style}
+        badges={
+          <>
             {business.openingHours.length > 0 && (
               <Badge tone={open ? "open" : "dark"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
             )}
@@ -90,21 +83,17 @@ export function BusinessPage() {
             {showOffer && <Badge tone="gold">🎁 הטבה</Badge>}
             <LikeButton businessId={business.id} likeCount={business.likeCount} size="sm" />
             <ShareButton text={`תראו את ${business.name} ב"מרחב 90"`} tone="dark" />
-          </div>
-          <h1 className="font-display text-2xl font-bold drop-shadow">{business.name}</h1>
-          <div className="flex items-center gap-2 text-sm opacity-90">
-            <span>{category?.name}</span>
-            <span>·</span>
-            <span>{settlementName}</span>
-            {business.rating > 0 && (
-              <>
-                <span>·</span>
-                <span className="text-gold">★</span> {business.rating.toFixed(1)} ({business.reviewCount})
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      >
+        <Link
+          to="/search"
+          aria-label="חזרה לכל העסקים"
+          className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm"
+        >
+          →
+        </Link>
+      </BusinessHero>
 
       {/* quick info row */}
       <div className="mx-auto grid max-w-5xl grid-cols-3 gap-2 px-4 py-3">
@@ -179,12 +168,12 @@ export function BusinessPage() {
         </div>
 
         <div className="py-4">
-          {tab === "offer" && business.template === "food" && <FoodTab businessId={business.id} menu={business.menu ?? []} />}
+          {tab === "offer" && business.template === "food" && <FoodTab businessId={business.id} menu={business.menu ?? []} cards={style.itemsLayout === "cards"} />}
           {tab === "offer" && business.template === "service" && (
             <ServicesTab business={business} services={business.services ?? []} />
           )}
           {tab === "offer" && business.template === "shop" && (
-            <ShopTab businessId={business.id} products={business.products ?? []} />
+            <ShopTab businessId={business.id} products={business.products ?? []} cards={style.itemsLayout === "cards"} />
           )}
           {tab === "about" && (
             <div className="space-y-4">
@@ -248,7 +237,7 @@ export function BusinessPage() {
   );
 }
 
-function FoodTab({ businessId, menu }: { businessId: string; menu: MenuItem[] }) {
+function FoodTab({ businessId, menu, cards }: { businessId: string; menu: MenuItem[]; cards: boolean }) {
   const { addItem, items, businessId: cartBiz } = useCart();
   const shabbat = useShabbatMode();
   const grouped = useMemo(() => {
@@ -266,21 +255,16 @@ function FoodTab({ businessId, menu }: { businessId: string; menu: MenuItem[] })
       {[...grouped.entries()].map(([cat, list]) => (
         <div key={cat}>
           <h3 className="mb-2 font-bold text-ink">{cat}</h3>
-          <div className="space-y-2">
+          <div className={cards ? "grid grid-cols-2 gap-3 sm:grid-cols-3" : "space-y-2"}>
             {list.map((item) => {
               const qty =
                 cartBiz === businessId
                   ? items.find((i) => i.menuItemId === item.id)?.quantity ?? 0
                   : 0;
               return (
-                <div key={item.id} className="flex items-center justify-between rounded-xl bg-surface p-3 shadow-soft">
-                  <div>
-                    <div className="font-semibold text-ink">{item.name}</div>
-                    {item.description && <div className="text-xs text-muted">{item.description}</div>}
-                    <div className="mt-1 text-sm font-bold text-spring">{item.price} ₪</div>
-                  </div>
+                <ItemCard key={item.id} item={item} cards={cards}>
                   <QuantityButton qty={qty} itemId={item.id} disabled={shabbat} onAdd={() => addItem(businessId, item)} />
-                </div>
+                </ItemCard>
               );
             })}
           </div>
@@ -290,28 +274,57 @@ function FoodTab({ businessId, menu }: { businessId: string; menu: MenuItem[] })
   );
 }
 
-function ShopTab({ businessId, products }: { businessId: string; products: Product[] }) {
+// One dish or product, as a row or as a photo card - the owner chooses which.
+function ItemCard({ item, cards, children }: { item: MenuItem | Product; cards: boolean; children: React.ReactNode }) {
+  const description = "description" in item ? item.description : undefined;
+  const details = (
+    <div className="min-w-0 flex-1">
+      <div className="font-semibold text-ink">{item.name}</div>
+      {description && <div className="text-xs text-muted">{description}</div>}
+      <div className="mt-1 text-sm font-bold text-spring">{item.price} ₪</div>
+    </div>
+  );
+  if (cards) {
+    return (
+      <div className="flex flex-col overflow-hidden rounded-xl bg-surface shadow-soft">
+        {item.image ? (
+          <img src={item.image} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+        ) : (
+          <div aria-hidden="true" className="h-14 w-full bg-gradient-to-br from-action to-spring-light" />
+        )}
+        <div className="flex flex-1 flex-col gap-2 p-3">
+          {details}
+          {children}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-surface p-3 shadow-soft">
+      {item.image && <img src={item.image} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
+      {details}
+      {children}
+    </div>
+  );
+}
+
+function ShopTab({ businessId, products, cards }: { businessId: string; products: Product[]; cards: boolean }) {
   const { addItem, items, businessId: cartBiz } = useCart();
   const shabbat = useShabbatMode();
   if (!products.length) return <EmptyState text="הקטלוג עדיין לא עודכן." />;
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div className={cards ? "grid grid-cols-2 gap-3 sm:grid-cols-3" : "space-y-2"}>
       {products.map((p) => {
         const qty = cartBiz === businessId ? items.find((i) => i.menuItemId === p.id)?.quantity ?? 0 : 0;
         return (
-          <div key={p.id} className="rounded-xl bg-surface p-3 shadow-soft">
-            <div className="mb-2 h-20 rounded-lg" style={{ background: coverGradient("gold") }} />
-            <div className="text-sm font-semibold text-ink">{p.name}</div>
-            <div className="text-sm font-bold text-spring">{p.price} ₪</div>
+          <ItemCard key={p.id} item={p} cards={cards}>
             {!p.inStock ? (
-              <span className="mt-2 block text-xs text-muted">לא במלאי</span>
+              <span className="shrink-0 text-xs text-muted">לא במלאי</span>
             ) : (
-              <div className="mt-2">
-                <QuantityButton qty={qty} itemId={p.id} disabled={shabbat} onAdd={() => addItem(businessId, p)} />
-              </div>
+              <QuantityButton qty={qty} itemId={p.id} disabled={shabbat} onAdd={() => addItem(businessId, p)} />
             )}
-          </div>
+          </ItemCard>
         );
       })}
     </div>
@@ -477,7 +490,7 @@ function ServicesTab({ business, services }: { business: Business; services: Ser
               title={shabbat ? "זמין במוצאי שבת" : undefined}
               onClick={() => {
                 const when = `${new Date(date).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" })} בשעה ${time}`;
-                sendToBusiness(business, `שלום, הגעתי דרך "מרחב 90" ואשמח לקבוע תור: ${selected.name}, ${when}. אפשר לאשר?`);
+                sendToBusiness(business, `אשמח לקבוע תור: ${selected.name}, ${when}. אפשר לאשר?`);
                 addLead(business.id, "whatsapp");
                 addOrder({
                   businessId: business.id,
@@ -622,7 +635,7 @@ function CartBar({ business }: { business: Business }) {
 
   const sendOrder = () => {
     const lines = items.map((i) => `• ${i.name} × ${i.quantity} - ${i.price * i.quantity} ₪`).join("\n");
-    sendToBusiness(business, `שלום, הגעתי דרך "מרחב 90" ואשמח להזמין:\n${lines}\nסה"כ: ${total} ₪`);
+    sendToBusiness(business, `אשמח להזמין:\n${lines}\nסה"כ: ${total} ₪`);
     addLead(business.id, "whatsapp");
     addOrder({
       businessId: business.id,
@@ -730,6 +743,7 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
 
         {myBusinessIds.includes(business.id) && (
           <div className="rounded-xl bg-surface p-4 shadow-soft">
+            <div className="mb-3 rounded-xl bg-palm-deep p-4"><OwnerStats business={business} /></div>
             <div className="text-sm font-bold text-ink">זו המודעה שלכם</div>
             {d?.publishedUntil && (
               <p className="mt-1 text-xs text-muted">

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { supabase } from "../lib/supabaseClient";
 import { useSession } from "../context/SessionContext";
 import { isVideoUrl } from "../lib/businessImage";
+import { uploadPhoto } from "../lib/uploadPhoto";
 
 interface PhotoUploaderProps {
   photos: string[];
@@ -25,12 +25,7 @@ export function PhotoUploader({ photos, onChange, max = 6, label = "תמונות
     try {
       const uploaded: string[] = [];
       for (const file of Array.from(files).slice(0, max - photos.length)) {
-        const ext = file.name.split(".").pop() ?? "jpg";
-        const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const { error: uploadError } = await supabase.storage.from("business-photos").upload(path, file);
-        if (uploadError) throw uploadError;
-        const { data } = supabase.storage.from("business-photos").getPublicUrl(path);
-        uploaded.push(data.publicUrl);
+        uploaded.push(await uploadPhoto(userId, file));
       }
       onChange([...photos, ...uploaded]);
     } catch (e) {

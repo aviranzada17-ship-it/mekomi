@@ -19,7 +19,7 @@ export function QuickViewSheet({
   onClose: () => void;
 }) {
   const navigate = useNavigate();
-  const { addLead } = useBusinesses();
+  const { addLead, recordView } = useBusinesses();
   const category = categoryById(business.categoryId);
   const settlementName = settlementLabel(business);
   const open = isOpenNow(business);
@@ -28,6 +28,7 @@ export function QuickViewSheet({
   const todayHours = business.openingHours.find((h) => h.day === today);
 
   useEffect(() => {
+    recordView(business.id);
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);

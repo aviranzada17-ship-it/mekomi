@@ -88,9 +88,9 @@ export function Deals() {
         <section className="mt-10 flex flex-col items-start gap-4 rounded-3xl bg-palm-deep p-6 text-white sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-lg font-bold">יש לכם עסק? תנו לתושבים סיבה להגיע</h2>
-            <p className="mt-1 text-sm text-white/85">הנחה, כרטיס נאמנות או הגרלה. מפרסמים מניהול העסק, וזה מופיע כאן מיד.</p>
+            <p className="mt-1 text-sm text-white/85">הנחה או כרטיס נאמנות. מפרסמים מהאזור האישי של העסק, וזה מופיע כאן מיד.</p>
           </div>
-          <Link to={ownsBusiness ? "/dashboard" : "/new-business"} className="shrink-0">
+          <Link to={ownsBusiness ? "/dashboard?tab=promote" : "/new-business"} className="shrink-0">
             <Button>{ownsBusiness ? "פרסום הטבה" : "הוספת העסק שלי"}</Button>
           </Link>
         </section>

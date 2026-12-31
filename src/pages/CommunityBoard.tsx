@@ -166,7 +166,7 @@ export function CommunityBoard() {
                     <Button size="sm" variant="secondary" fullWidth>📞 התקשרו</Button>
                   </a>
                   <a
-                    href={whatsappLink(p.phone, `שלום, ראיתי את ההודעה "${p.title}" בלוח הקהילתי`)}
+                    href={whatsappLink(p.phone, `ראיתי את ההודעה "${p.title}" בלוח הקהילתי`)}
                     target="_blank"
                     rel="noreferrer"
                     className="flex-1"

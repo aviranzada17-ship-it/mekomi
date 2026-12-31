@@ -17,6 +17,7 @@ import { Footer } from "../components/Footer";
 import { Button } from "../components/ui/Button";
 import { categories } from "../data/categories";
 import { useBusinesses } from "../context/BusinessesContext";
+import { isFreeNow } from "../lib/pricing";
 
 export function Home() {
   const { businesses } = useBusinesses();
@@ -38,7 +39,7 @@ export function Home() {
 
   const inviteBusiness = () => {
     const url = window.location.origin;
-    const message = `היי! ראיתי את "מרחב 90" - פלטפורמת הפרסום של הבקעה, עמק המעיינות ועמק הירדן, וחשבתי עליכם. אפשר לפרסם עסק בחינם תוך כמה דקות: ${url}/new-business`;
+    const message = `היי! ראיתי את "מרחב 90" - פלטפורמת הפרסום של הבקעה, עמק בית שאן והמעיינות ועמק הירדן, וחשבתי עליכם. אפשר לפרסם עסק תוך כמה דקות${isFreeNow() ? ", בחינם" : ""}: ${url}/new-business`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
   };
 
@@ -164,7 +165,7 @@ export function Home() {
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <Link to="/new-business">
-              <Button size="md">פרסמו את העסק בחינם</Button>
+              <Button size="md">{isFreeNow() ? "פרסמו את העסק בחינם" : "פרסמו את העסק"}</Button>
             </Link>
             <button
               onClick={inviteBusiness}

@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useSession } from "./SessionContext";
 import type { Database } from "../lib/database.types";
+import { parsePageStyle } from "../lib/pageStyle";
 import type { Business, MenuItem, ServiceItem, Product, Review } from "../types";
 
 const SELECT = "*, menu_items(*), service_items(*), products(*), reviews(*)";
@@ -111,6 +112,7 @@ function mapRow(row: Record<string, unknown>): Business {
     adTitle: (row.ad_title as string) ?? undefined,
     adMediaUrl: (row.ad_media_url as string) ?? undefined,
     settlementName: (row.settlement_name as string) ?? undefined,
+    pageStyle: parsePageStyle(row.page_style),
   };
 }
 
@@ -138,6 +140,7 @@ function toRow(patch: Partial<Business>): Record<string, unknown> {
   if (patch.listingKind !== undefined) row.listing_kind = patch.listingKind;
   if (patch.listingDetails !== undefined) row.listing_details = patch.listingDetails;
   if (patch.photoUrls !== undefined) row.photo_urls = patch.photoUrls;
+  if (patch.pageStyle !== undefined) row.page_style = patch.pageStyle;
   // these are optional fields that callers also clear by passing undefined,
   // so presence-check with `in` rather than `!== undefined`.
   if ("premiumUntil" in patch) row.premium_until = patch.premiumUntil ?? null;
@@ -177,12 +180,14 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
     loadAll().finally(() => setLoading(false));
   }, [ready]);
 
-  // Paid listings run for 30 days; once expired only their owner still sees them.
+  // Listings run for 30 days, and owners can stop publishing a business page.
+  // After that only the owner still sees them.
   const businesses = useMemo(
     () =>
       allBusinesses.filter((b) => {
         const until = b.listingDetails?.publishedUntil;
-        return !until || new Date(until).getTime() > Date.now() || b.ownerId === userId;
+        const isPublic = !b.pageStyle?.hidden && (!until || new Date(until).getTime() > Date.now());
+        return isPublic || b.ownerId === userId;
       }),
     [allBusinesses, userId]
   );
@@ -405,7 +410,12 @@ export function BusinessesProvider({ children }: { children: ReactNode }) {
     void supabase.functions.invoke("send-push", { body: { kind: "business_lead", businessId, channel } });
   };
 
+  // One view per person per visit to the app: moving from the quick view to the
+  // full page, or coming back to it, is still the same look at the business.
+  const viewed = useRef(new Set<string>());
   const recordView = (businessId: string) => {
+    if (viewed.current.has(businessId) || myBusinessIds.includes(businessId)) return;
+    viewed.current.add(businessId);
     setBusinesses((prev) =>
       prev.map((b) => (b.id === businessId ? { ...b, viewCount: b.viewCount + 1 } : b))
     );

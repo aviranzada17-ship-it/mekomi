@@ -22,7 +22,8 @@ const rank = (label: string, typed: string) => {
   const name = normalize(label);
   if (name.startsWith(typed)) return 0;
   if (name.includes(` ${typed}`)) return 1;
-  return name.includes(typed) ? 2 : -1;
+  if (name.includes(typed)) return 2;
+  return typed.split(" ").every((word) => name.includes(word)) ? 3 : -1;
 };
 
 /**

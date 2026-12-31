@@ -1,3 +1,5 @@
+import type { PageStyle } from "../lib/pageStyle";
+
 export type BusinessTemplate = "food" | "service" | "shop" | "listing";
 
 export type ListingKind = "job" | "rent" | "sale";
@@ -5,7 +7,7 @@ export type ListingKind = "job" | "rent" | "sale";
 export interface Settlement {
   id: string;
   name: string;
-  region: "בקעת הירדן" | "עמק המעיינות" | "עמק הירדן";
+  region: "בקעת הירדן" | "עמק בית שאן והמעיינות" | "עמק הירדן";
   lat: number;
   lng: number;
 }
@@ -99,6 +101,7 @@ export interface Business {
   adFeaturedUntil?: string; // ISO date; active paid home-page carousel placement
   adTitle?: string; // custom headline for the carousel slide (quick ads skip this)
   adMediaUrl?: string; // custom image or video for the carousel slide
+  pageStyle?: PageStyle; // the look the owner chose for their page
 }
 
 export interface PropertyRequest {
