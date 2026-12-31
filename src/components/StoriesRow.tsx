@@ -64,7 +64,7 @@ export function StoriesRow() {
             <div className="p-5">
               <div className="flex items-center justify-between">
                 <div className="text-sm font-bold">{openBusiness.name}</div>
-                <button onClick={() => setOpenId(null)} className="text-white/80">✕</button>
+                <button onClick={() => setOpenId(null)} aria-label="סגירה" className="tap px-1 text-white/80">✕</button>
               </div>
               <div className="mt-3 text-2xl">{openStory.emoji}</div>
               <p className="mt-1 text-lg font-semibold leading-snug">{openStory.text}</p>

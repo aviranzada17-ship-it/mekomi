@@ -58,8 +58,8 @@ export function BusinessDetailsEditor({ business }: { business: Business }) {
       </button>
 
       {open && (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <div className="space-y-3">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="min-w-0 space-y-3">
             <LabeledInput label="שם העסק" value={draft.name} onChange={(v) => set("name", v)} />
             <LabeledInput label="תיאור קצר" value={draft.shortDescription} onChange={(v) => set("shortDescription", v)} />
             <label className="block">
@@ -77,7 +77,7 @@ export function BusinessDetailsEditor({ business }: { business: Business }) {
             </div>
             <LabeledInput label="כתובת" value={draft.address} onChange={(v) => set("address", v)} />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="mb-2 text-sm font-semibold text-ink">שעות פתיחה</div>
             <OpeningHoursEditor hours={draft.openingHours} onChange={(h) => set("openingHours", h)} />
           </div>

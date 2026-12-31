@@ -92,12 +92,12 @@ export function MapPage() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-64px)] flex-col pb-16">
+    <div className="flex h-[calc(100dvh-67px)] flex-col pb-16">
       <div className="scroll-snap-x flex gap-2 overflow-x-auto border-b border-border bg-surface p-3">
         <button
           onClick={() => setCategoryId("")}
           className={clsx(
-            "shrink-0 rounded-full px-3 py-1.5 text-xs font-bold",
+            "shrink-0 rounded-full px-3.5 py-2.5 text-xs font-bold",
             categoryId === "" ? "bg-palm text-white" : "bg-bg text-muted"
           )}
         >
@@ -110,7 +110,7 @@ export function MapPage() {
               key={c.id}
               onClick={() => setCategoryId(c.id)}
               className={clsx(
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-bold",
+                "shrink-0 rounded-full px-3.5 py-2.5 text-xs font-bold",
                 categoryId === c.id ? "bg-palm text-white" : "bg-bg text-muted"
               )}
             >

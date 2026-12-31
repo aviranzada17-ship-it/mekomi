@@ -21,8 +21,8 @@ export function LikeButton({
       }}
       title={liked ? "הסרת לייק" : "אהבתי! (+5 נקודות)"}
       className={clsx(
-        "flex items-center gap-1 rounded-full font-semibold transition-colors",
-        size === "sm" ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-sm",
+        "tap flex items-center gap-1 rounded-full font-semibold transition-colors",
+        size === "sm" ? "px-2.5 py-1.5 text-xs" : "px-3 py-1.5 text-sm",
         liked ? "bg-action text-white" : "bg-black/35 text-white backdrop-blur-sm hover:bg-black/50"
       )}
     >

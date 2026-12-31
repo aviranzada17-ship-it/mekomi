@@ -475,7 +475,7 @@ export function Dashboard() {
                 <input
                   value={storyText}
                   onChange={(e) => setStoryText(e.target.value)}
-                  placeholder='לדוגמה: "היום טרי: לחם מחמצת"'
+                  placeholder="היום טרי: לחם מחמצת"
                   maxLength={60}
                   className="input min-w-0 flex-1"
                 />
@@ -502,7 +502,7 @@ export function Dashboard() {
                     בחינם במבצע ההשקה, לכל שקופית 24 שעות ואז היא מתפנה לעסק הבא - מספר המקומות מוגבל, מי שתופס תופס
                     ({activeAdSlots}/{MAX_AD_SLOTS} תפוסים). אפשר לפרסם מה שבא לכם, כולל רילס.
                   </p>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col gap-2 sm:flex-row">
                     <Button size="sm" fullWidth onClick={claimQuickAd}>
                       פרסום מהיר (פרטי העסק שלי)
                     </Button>

@@ -44,7 +44,7 @@ export function QuickViewSheet({
       <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative z-10 flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-t-[26px] bg-surface shadow-float sm:rounded-[26px]"
+        className="relative z-10 flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[26px] bg-surface shadow-float sm:rounded-[26px]"
       >
         <div className="relative h-44 w-full shrink-0">
           <img
@@ -52,7 +52,7 @@ export function QuickViewSheet({
             alt={business.name}
             className="h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-black/0" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 via-40% to-black/0 to-75%" />
           <button
             onClick={onClose}
             aria-label="סגירה"

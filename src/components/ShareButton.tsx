@@ -18,8 +18,8 @@ export function ShareButton({ text, tone = "light" }: { text: string; tone?: "li
       onClick={share}
       className={
         tone === "dark"
-          ? "flex items-center gap-1 rounded-full bg-black/30 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm"
-          : "flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink shadow-soft"
+          ? "tap flex items-center gap-1 rounded-full bg-black/30 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm"
+          : "tap flex items-center gap-1 rounded-full bg-surface px-2.5 py-1.5 text-xs font-bold text-ink shadow-soft"
       }
     >
       📤 שיתוף

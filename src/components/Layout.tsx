@@ -6,7 +6,7 @@ import { ShabbatBanner } from "./ShabbatBanner";
 
 export function Layout() {
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-dvh bg-bg">
       <ScrollToTop />
       <ShabbatBanner />
       <Header />

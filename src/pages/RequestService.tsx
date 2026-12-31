@@ -130,7 +130,7 @@ export function RequestService() {
             </div>
 
             <Button fullWidth size="lg" disabled={!origin} onClick={() => setSearched(true)}>
-              🔎 מצאו לי בעלי מקצוע עכשיו
+              🔎 מצאו לי בעלי מקצוע
             </Button>
           </div>
 

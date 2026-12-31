@@ -265,14 +265,14 @@ function ItemRow({
       </button>
     </div>
     {menuItem && (
-      <div className="flex min-w-0 gap-2">
+      <div className="flex min-w-0 flex-wrap gap-2">
         <input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           onBlur={saveDescription}
           aria-label="תיאור המנה"
           placeholder="מה יש במנה?"
-          className="input input-compact min-w-0 flex-1 text-xs"
+          className="input input-compact min-w-0 flex-1 basis-full text-xs sm:basis-0"
         />
         <input
           value={category}
@@ -280,7 +280,8 @@ function ItemRow({
           onBlur={saveCategory}
           list="menu-categories"
           aria-label="קטגוריה בתפריט"
-          className="input input-compact w-24 shrink-0 text-xs"
+          placeholder="קטגוריה בתפריט"
+          className="input input-compact w-full text-xs sm:w-24 sm:shrink-0"
         />
       </div>
     )}

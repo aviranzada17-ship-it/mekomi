@@ -38,7 +38,7 @@ export function BusinessCard({ business }: { business: Business }) {
             alt={business.name}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-black/0" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 via-40% to-black/0 to-75%" />
           <div className="absolute top-3 right-3 flex gap-2">
             {!isListing && business.openingHours.length > 0 && (
               <Badge tone={open ? "open" : "dark"}>{open ? "פתוח עכשיו" : "סגור כעת"}</Badge>
@@ -53,7 +53,7 @@ export function BusinessCard({ business }: { business: Business }) {
             <Badge tone="dark">👁 {formatViews(business.viewCount)} צפו</Badge>
             <LikeButton businessId={business.id} likeCount={business.likeCount} size="sm" />
           </div>
-          <div className="absolute bottom-3 right-3 text-white">
+          <div className="absolute inset-x-3 bottom-3 text-white">
             <div className="text-lg font-bold leading-tight drop-shadow">{business.name}</div>
             <div className="text-xs opacity-90">
               {category?.name} · {settlementName}

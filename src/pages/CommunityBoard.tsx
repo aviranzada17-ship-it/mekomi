@@ -120,7 +120,8 @@ export function CommunityBoard() {
               <input
                 value={form.phone}
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                placeholder="טלפון ליצירת קשר"
+                placeholder="טלפון"
+                aria-label="טלפון ליצירת קשר"
                 className="input"
               />
             </div>

@@ -67,7 +67,7 @@ export function Account() {
       {justClaimedReferralBonus && (
         <div className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-success/10 p-3">
           <span className="text-sm font-bold text-success">🎉 קיבלתם 10 נקודות בונוס על הצטרפות מהפניה!</span>
-          <button onClick={dismissReferralBonusNotice} className="text-xs text-muted">✕</button>
+          <button onClick={dismissReferralBonusNotice} aria-label="סגירה" className="tap px-1 text-xs text-muted">✕</button>
         </div>
       )}
 
@@ -90,7 +90,7 @@ export function Account() {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
         <StatTile label="נקודות" value={points} icon="⭐" />
         <StatTile label="מקומות שאהבתי" value={likedBusinesses.length} icon="❤️" />
         <StatTile label="הזמנות ותורים" value={orders.length} icon="🧾" />
@@ -216,7 +216,7 @@ export function Account() {
                       )}
                     </div>
                   </div>
-                  <button onClick={() => removePriceAlert(a.id)} className="text-xs text-muted">הסרה ✕</button>
+                  <button onClick={() => removePriceAlert(a.id)} className="tap text-xs text-muted">הסרה ✕</button>
                 </div>
               );
             })}
@@ -239,7 +239,7 @@ export function Account() {
                       {request.minRooms && ` · ${request.minRooms}+ חדרים`}
                       {request.maxPrice && ` · עד ₪${request.maxPrice.toLocaleString("he-IL")}`}
                     </div>
-                    <button onClick={() => removeRequest(request.id)} className="text-xs text-muted">הסרה ✕</button>
+                    <button onClick={() => removeRequest(request.id)} className="tap text-xs text-muted">הסרה ✕</button>
                   </div>
                   {matches.length === 0 ? (
                     <p className="mt-2 text-xs text-muted">עדיין אין התאמה - נעדכן אתכם כאן ברגע שתתפרסם דירה מתאימה.</p>
@@ -290,9 +290,9 @@ export function Account() {
 
 function StatTile({ label, value, icon }: { label: string; value: number; icon: string }) {
   return (
-    <div className="rounded-2xl bg-surface p-4 shadow-soft">
+    <div className="flex flex-col justify-between rounded-2xl bg-surface p-3 shadow-soft sm:p-4">
       <div className="text-xs text-muted">{label}</div>
-      <div className="mt-1 flex items-center gap-1 text-2xl font-bold text-ink">
+      <div className="mt-1 flex items-center gap-1 text-xl sm:text-2xl font-bold text-ink">
         <span>{icon}</span> {value}
       </div>
     </div>

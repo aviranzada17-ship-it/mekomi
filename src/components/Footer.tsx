@@ -9,7 +9,7 @@ export function Footer() {
           <div className="flex items-center gap-2">
             <Logo />
           </div>
-          <nav className="flex flex-wrap justify-center gap-4 text-sm text-muted">
+          <nav className="flex flex-wrap justify-center gap-x-4 text-sm text-muted [&>a]:py-2">
             <Link to="/search" className="hover:text-spring">כל העסקים</Link>
             <Link to="/deals" className="hover:text-spring">הטבות והגרלות</Link>
             <Link to="/request" className="hover:text-spring">דרוש לי שירות</Link>

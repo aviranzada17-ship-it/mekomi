@@ -584,7 +584,7 @@ function ReviewsTab({ business }: { business: Business }) {
                 <Button size="sm" disabled={!author.trim() || !text.trim() || submitting} onClick={submit}>
                   {submitting ? "מפרסם..." : "פרסום ביקורת"}
                 </Button>
-                <button onClick={() => setWriting(false)} className="text-xs text-muted">ביטול</button>
+                <button onClick={() => setWriting(false)} className="tap px-1 text-xs text-muted">ביטול</button>
               </div>
               {failed && (
                 <p className="text-xs font-semibold text-red-600">הביקורת לא נשמרה. בדקו את החיבור לאינטרנט ונסו שוב.</p>
@@ -623,7 +623,7 @@ function CartBar({ business }: { business: Business }) {
 
   if (done) {
     return (
-      <div className="fixed inset-x-0 bottom-20 z-30 mx-auto max-w-5xl px-4" role="status">
+      <div className="fixed inset-x-0 bottom-24 z-30 mx-auto max-w-5xl px-4" role="status">
         <div className="rounded-2xl bg-success-fill p-4 text-center text-sm font-semibold text-white shadow-float">
           ההזמנה מוכנה בוואטסאפ. שלחו אותה, ו{business.name} יאשרו לכם ויתאמו תשלום.
         </div>
@@ -649,13 +649,14 @@ function CartBar({ business }: { business: Business }) {
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-20 z-30 mx-auto max-w-5xl px-4">
+    <div className="fixed inset-x-0 bottom-24 z-30 mx-auto max-w-5xl px-4">
       <div className="flex items-center justify-between gap-3 rounded-2xl bg-palm-deep p-3 text-white shadow-float">
-        <div className="text-sm font-bold">
+        <div className="shrink-0 text-sm font-bold whitespace-nowrap">
           {count === 1 ? "פריט אחד" : `${count} פריטים`}, {total} ₪
         </div>
         <Button size="sm" disabled={shabbat} title={shabbat ? "זמין במוצאי שבת" : undefined} onClick={sendOrder}>
-          שליחת ההזמנה בוואטסאפ
+          <span className="sm:hidden">הזמנה בוואטסאפ</span>
+          <span className="hidden sm:inline">שליחת ההזמנה בוואטסאפ</span>
         </Button>
       </div>
     </div>

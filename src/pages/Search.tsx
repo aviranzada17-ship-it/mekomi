@@ -192,7 +192,7 @@ export function Search() {
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={saveRequest}>שמירת הבקשה</Button>
-                <button onClick={() => setRequestOpen(false)} className="text-xs text-muted">ביטול</button>
+                <button onClick={() => setRequestOpen(false)} className="tap px-1 text-xs text-muted">ביטול</button>
               </div>
               {requestError && <p className="text-xs font-semibold text-red-600">{requestError}</p>}
             </div>
@@ -209,26 +209,26 @@ export function Search() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="חפשו לפי שם עסק, קטגוריה או תיאור..."
+          placeholder={isRealEstateView ? "מה אתם מחפשים בדירה?" : "שם עסק, תחום או מילת חיפוש"}
           className="w-full rounded-full border border-border bg-bg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-spring/40"
         />
 
-        <div className="flex flex-wrap gap-2">
+        <div className="scroll-snap-x -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
           <button
             onClick={() => updateCategory("")}
             className={clsx(
-              "rounded-full px-3 py-1.5 text-xs font-bold",
+              "shrink-0 whitespace-nowrap rounded-full px-3.5 py-2.5 text-xs font-bold sm:py-1.5",
               categoryId === "" ? "bg-palm text-white" : "bg-bg text-muted"
             )}
           >
             הכל
           </button>
-          {categories.map((c) => (
+          {categories.filter((c) => !isRealEstateView || c.id === "rentals" || c.id === "sales").map((c) => (
             <button
               key={c.id}
               onClick={() => updateCategory(c.id)}
               className={clsx(
-                "rounded-full px-3 py-1.5 text-xs font-bold",
+                "shrink-0 whitespace-nowrap rounded-full px-3.5 py-2.5 text-xs font-bold sm:py-1.5",
                 categoryId === c.id ? "bg-palm text-white" : "bg-bg text-muted"
               )}
             >
@@ -244,13 +244,13 @@ export function Search() {
             allLabel="כל היישובים"
             withRegions
             className="w-full sm:w-52"
-            inputClassName="w-full rounded-full border border-border bg-bg px-4 py-1.5 text-sm text-ink"
+            inputClassName="w-full rounded-full border border-border bg-bg px-4 py-2 text-sm text-ink"
           />
 
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
-            className="w-full rounded-full border border-border bg-bg px-3 py-1.5 text-sm sm:w-auto"
+            className="w-full rounded-full border border-border bg-bg px-3 py-2 text-sm sm:w-auto"
           >
             <option value="relevance">מיון: רלוונטיות</option>
             <option value="rating">מיון: דירוג</option>
@@ -259,11 +259,11 @@ export function Search() {
           </select>
 
           <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-            <label className="flex items-center gap-1.5 font-semibold text-ink">
+            <label className="flex items-center gap-2 py-1 font-semibold text-ink [&>input]:h-5 [&>input]:w-5">
               <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />
               פתוח עכשיו
             </label>
-            <label className="flex items-center gap-1.5 font-semibold text-ink">
+            <label className="flex items-center gap-2 py-1 font-semibold text-ink [&>input]:h-5 [&>input]:w-5">
               <input
                 type="checkbox"
                 checked={featuredOnly}
@@ -294,7 +294,7 @@ export function Search() {
                 className="input min-w-0 flex-1"
               />
               <Button size="sm" onClick={saveAlert}>שמירת התראה</Button>
-              <button onClick={() => setAlertOpen(false)} className="text-xs text-muted">ביטול</button>
+              <button onClick={() => setAlertOpen(false)} className="tap px-1 text-xs text-muted">ביטול</button>
             </div>
           )}
           {alertSaved && <p className="mt-2 text-xs font-semibold text-success">✅ ההתראה נשמרה - אפשר לראות אותה באזור האישי</p>}

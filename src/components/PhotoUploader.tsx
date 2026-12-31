@@ -72,7 +72,7 @@ export function PhotoUploader({ photos, onChange, max = 6, label = "תמונות
             ) : (
               <>
                 <span className="text-lg">📷</span>
-                <span>הוספת תמונה</span>
+                <span className="px-1 leading-tight">הוספת תמונה</span>
               </>
             )}
           </button>

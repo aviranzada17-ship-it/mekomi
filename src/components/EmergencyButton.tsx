@@ -29,12 +29,12 @@ export function EmergencyButton() {
             onClick={() => setOpen(false)}
           >
             <div
-              className="max-h-[85vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-surface p-5 shadow-float"
+              className="max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-surface p-5 shadow-float"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-display text-lg font-bold text-ink">🚨 מספרי חירום</h2>
-                <button onClick={() => setOpen(false)} className="text-muted">✕</button>
+                <button onClick={() => setOpen(false)} aria-label="סגירה" className="tap px-1 text-muted">✕</button>
               </div>
               <div className="space-y-2">
                 {NATIONAL_NUMBERS.map((n) => (
