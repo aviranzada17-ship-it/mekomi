@@ -27,7 +27,7 @@ export function Hero() {
       <div className="absolute inset-0 bg-gradient-to-b from-palm-deep/85 via-palm-deep/65 via-70% to-palm-deep/5 sm:bg-gradient-to-l sm:from-palm-deep/90 sm:via-palm-deep/55 sm:via-50% sm:to-palm-deep/0" />
 
       <div className="relative z-10 mx-auto max-w-5xl px-4">
-        <p className="mb-3 text-base font-bold text-white sm:text-lg">הבקעה, עמק בית שאן והמעיינות ועמק הירדן</p>
+        <p className="mb-3 text-base font-bold text-white sm:text-lg">אנשים מקומיים. עסקים עם לב.</p>
 
         <h1 className="font-display text-4xl leading-tight md:text-5xl">
           <span className="font-bold">כל הטוב שיש לנו</span>
@@ -35,7 +35,7 @@ export function Hero() {
           <span className="font-normal">קרוב לבית.</span>
         </h1>
         <p className="mt-3 max-w-md text-sm text-white/90 md:text-base">
-          כל העסקים, האנשים וההטבות של האזור במקום אחד.
+          כל העסקים, האנשים וההטבות של עמק בית שאן, הבקעה ועמק הירדן במקום אחד.
         </p>
 
         <form

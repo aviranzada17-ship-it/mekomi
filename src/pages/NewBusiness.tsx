@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { categories } from "../data/categories";
 import { settlementById, OTHER_SETTLEMENT_ID } from "../data/settlements";
@@ -199,6 +199,13 @@ export function NewBusiness() {
   const [publishError, setPublishError] = useState("");
   const [consent, setConsent] = useState(EMPTY_CONSENT);
   const termsAccepted = isConsentGiven(consent);
+  // approved on arrival: the full text folds into one line, here and above the publish button
+  const [termsConfirmed, setTermsConfirmed] = useState(false);
+  const detailsRef = useRef<HTMLHeadingElement>(null);
+  const confirmTerms = () => {
+    setTermsConfirmed(true);
+    requestAnimationFrame(() => detailsRef.current?.scrollIntoView({ block: "start" }));
+  };
 
   const handlePublish = async () => {
     if (publishing || !termsAccepted) return;
@@ -282,6 +289,28 @@ export function NewBusiness() {
 
       <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
+          <section aria-label="אישור התקנון" className="space-y-3">
+            {termsConfirmed ? (
+              <TermsApproved signerName={consent.signerName} onReopen={() => setTermsConfirmed(false)} />
+            ) : (
+              <>
+                <TermsConsent
+                  value={consent}
+                  onChange={setConsent}
+                  title="שלב 1: התקנון"
+                  hint={`זה ההסכם בינינו. קוראים עד הסוף, מאשרים, וממלאים את פרטי ${isListing ? "המודעה" : "העסק"}.`}
+                />
+                <Button fullWidth disabled={!termsAccepted} onClick={confirmTerms}>
+                  אישור התקנון והמשך
+                </Button>
+              </>
+            )}
+          </section>
+
+          <h2 ref={detailsRef} className="scroll-mt-20 pt-2 font-display text-lg font-bold text-ink">
+            שלב 2: {isListing ? "פרטי המודעה" : "פרטי העסק"}
+          </h2>
+
           <Field label={isJobListing ? (seeking ? "התפקיד שאתם מחפשים" : "שם המשרה") : isListing ? "כותרת המודעה" : "שם העסק"}>
             <input
               value={name}
@@ -506,7 +535,11 @@ export function NewBusiness() {
                 </div>
               )}
 
-              <TermsConsent value={consent} onChange={setConsent} />
+              {termsConfirmed ? (
+                <TermsApproved signerName={consent.signerName} onReopen={() => setTermsConfirmed(false)} />
+              ) : (
+                <TermsConsent value={consent} onChange={setConsent} />
+              )}
               <Button fullWidth size="lg" disabled={publishing || !termsAccepted} onClick={handlePublish}>
                 {publishing
                   ? "מפרסם..."
@@ -531,6 +564,19 @@ export function NewBusiness() {
         </div>
       </div>
     </div>
+  );
+}
+
+function TermsApproved({ signerName, onReopen }: { signerName: string; onReopen: () => void }) {
+  return (
+    <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border-2 border-spring bg-surface px-4 py-3 text-sm text-ink">
+      <span>
+        <strong>✓ התקנון נקרא ואושר</strong> על ידי {signerName.trim()}
+      </span>
+      <button type="button" onClick={onReopen} className="tap font-bold text-spring underline underline-offset-4">
+        קריאה חוזרת
+      </button>
+    </p>
   );
 }
 

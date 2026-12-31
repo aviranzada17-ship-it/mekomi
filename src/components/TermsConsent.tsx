@@ -13,7 +13,17 @@ export const isConsentGiven = (c: Consent) => c.accepted && c.signerName.trim().
 
 // The whole text of the terms, then the name and the checkbox. The checkbox
 // opens only once the text has been scrolled to its end.
-export function TermsConsent({ value, onChange }: { value: Consent; onChange: (c: Consent) => void }) {
+export function TermsConsent({
+  value,
+  onChange,
+  title = "התקנון, רגע לפני שמפרסמים",
+  hint = "זה ההסכם בינינו. גללו עד הסוף כדי לאשר ולפרסם.",
+}: {
+  value: Consent;
+  onChange: (c: Consent) => void;
+  title?: string;
+  hint?: string;
+}) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [readProgress, setReadProgress] = useState(0);
   const [reachedEnd, setReachedEnd] = useState(false);
@@ -31,8 +41,8 @@ export function TermsConsent({ value, onChange }: { value: Consent; onChange: (c
   return (
     <div className="overflow-hidden rounded-2xl border-2 border-spring">
       <div className="bg-surface px-4 pt-4 pb-3">
-        <h3 className="font-display text-lg font-bold text-ink">התקנון, רגע לפני שמפרסמים</h3>
-        <p className="mt-1 text-xs text-muted">זה ההסכם בינינו. גללו עד הסוף כדי לאשר ולפרסם.</p>
+        <h3 className="font-display text-lg font-bold text-ink">{title}</h3>
+        <p className="mt-1 text-xs text-muted">{hint}</p>
       </div>
       <div className="h-1 bg-border" aria-hidden="true">
         <div className="h-full bg-action" style={{ width: `${reachedEnd ? 100 : readProgress * 100}%` }} />
@@ -58,11 +68,11 @@ export function TermsConsent({ value, onChange }: { value: Consent; onChange: (c
             className="input"
           />
         </label>
-        <label className={`flex items-start gap-3 text-sm text-ink ${reachedEnd ? "cursor-pointer" : "opacity-60"}`}>
+        <label className={`flex items-start gap-3 text-sm text-ink ${reachedEnd || value.accepted ? "cursor-pointer" : "opacity-60"}`}>
           <input
             type="checkbox"
             checked={value.accepted}
-            disabled={!reachedEnd}
+            disabled={!reachedEnd && !value.accepted}
             onChange={(e) => onChange({ ...value, accepted: e.target.checked })}
             className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-action)]"
           />
@@ -71,7 +81,7 @@ export function TermsConsent({ value, onChange }: { value: Consent; onChange: (c
             את מפעיל מרחב 90 אם תוגש נגדו תביעה בגללם. המחיר: {PRICING_SENTENCE}. אפשר לבטל בכל עת.
           </span>
         </label>
-        {!reachedEnd && <p className="text-xs font-semibold text-muted">האישור ייפתח כשתגיעו לסוף התקנון.</p>}
+        {!reachedEnd && !value.accepted && <p className="text-xs font-semibold text-muted">האישור ייפתח כשתגיעו לסוף התקנון.</p>}
       </div>
     </div>
   );
