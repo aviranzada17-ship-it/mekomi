@@ -7,7 +7,8 @@ import finance from "../assets/images/stock/finance.png";
 import cafe from "../assets/images/stock/cafe.webp";
 import winery from "../assets/images/stock/winery.webp";
 import pilates from "../assets/images/stock/pilates.webp";
-import palmAvenue from "../assets/images/region/date-palm-avenue.webp";
+import candles from "../assets/images/ai/shabbat-candles.webp";
+import valley from "../assets/images/ai/valley.webp";
 
 // An ad for a home must never show a picture of some other home.
 const noHomePhoto = `data:image/svg+xml,${encodeURIComponent(
@@ -28,11 +29,11 @@ export const categoryImages: Record<string, string> = {
   automotive: automotive,
   sports: pilates,
   finance: finance,
-  religion: palmAvenue,
+  religion: candles,
   jobs: carpentry,
   rentals: noHomePhoto,
   sales: noHomePhoto,
 };
 
 export const imageForCategory = (categoryId: string): string =>
-  categoryImages[categoryId] ?? palmAvenue;
+  categoryImages[categoryId] ?? valley;

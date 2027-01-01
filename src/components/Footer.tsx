@@ -20,12 +20,12 @@ export function Footer() {
             <Link to="/account" className="hover:text-spring">אזור אישי</Link>
             <Link to="/dashboard" className="hover:text-spring">ניהול העסק</Link>
             <Link to="/terms" className="hover:text-spring">תקנון</Link>
-            <Link to="/credits" className="hover:text-spring">קרדיט לתמונות</Link>
           </nav>
         </div>
         <p className="mt-6 text-center text-xs text-muted/70">
           © {new Date().getFullYear()} מרחב 90 · פלטפורמת הפרסום והמסחר המקומית של הבקעה, עמק בית שאן והמעיינות ועמק הירדן
         </p>
+        <p className="mt-1 text-center text-xs text-muted/70">תמונות הרקע והקטגוריות להמחשה בלבד ונוצרו בבינה מלאכותית</p>
       </div>
     </footer>
   );

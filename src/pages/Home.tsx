@@ -8,7 +8,6 @@ import { BusinessCard } from "../components/BusinessCard";
 import { PropertyCard } from "../components/listing/PropertyCard";
 import { CategoryCard } from "../components/CategoryCard";
 import { CardCarousel, CarouselItem } from "../components/CardCarousel";
-import { GallerySection } from "../components/GallerySection";
 import { DealsTeaser } from "../components/DealsTeaser";
 import { WhatYouCanDo } from "../components/WhatYouCanDo";
 import { WhatsappBanner } from "../components/WhatsappBanner";
@@ -130,8 +129,6 @@ export function Home() {
           </Link>
         </div>
       </section>
-
-      <GallerySection />
 
       <section className="mx-auto max-w-5xl px-4 py-10">
         <div className="rounded-[22px] bg-surface p-6 shadow-soft sm:p-8">

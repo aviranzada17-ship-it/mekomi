@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import heroPalms from "../assets/images/region/hero-palms.webp";
+import heroValley from "../assets/images/ai/hero-valley.webp";
 import { SettlementPicker } from "./SettlementPicker";
-import { HERO_CREDIT } from "../lib/photoCredits";
 
 export function Hero() {
   const [query, setQuery] = useState("");
@@ -20,10 +19,10 @@ export function Hero() {
   return (
     <section className="relative pb-24 pt-10 sm:pb-28 sm:pt-14 text-white">
       <img
-        src={heroPalms}
+        src={heroValley}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover object-bottom"
+        className="absolute inset-0 h-full w-full object-cover object-[6%_bottom] sm:object-bottom"
       />
       <div className="absolute inset-0 bg-gradient-to-b from-palm-deep/85 via-palm-deep/65 via-70% to-palm-deep/5 sm:bg-gradient-to-l sm:from-palm-deep/90 sm:via-palm-deep/55 sm:via-50% sm:to-palm-deep/0" />
 
@@ -80,13 +79,6 @@ export function Hero() {
           </Link>
         </div>
       </div>
-      {/* the licence asks for the author, the original and the licence next to the photo */}
-      <p className="absolute bottom-1.5 left-3 z-10 rounded bg-black/45 px-2 py-0.5 text-[11px] text-white">
-        צילום:{" "}
-        <a href={HERO_CREDIT.sourceUrl} target="_blank" rel="noreferrer" className="underline">{HERO_CREDIT.author}</a>,{" "}
-        <a href={HERO_CREDIT.licenseUrl} target="_blank" rel="noreferrer" className="underline"><bdi>{HERO_CREDIT.license}</bdi></a>,{" "}
-        <Link to="/credits" className="underline">עובד</Link>
-      </p>
     </section>
   );
 }
