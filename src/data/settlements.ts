@@ -90,6 +90,10 @@ export const settlementById = (id: string) =>
 
 export const OTHER_SETTLEMENT_ID = "other";
 
+// The id stored for a settlement that was typed by hand.
+export const customSettlementId = (name: string) =>
+  `custom-${name.trim().toLowerCase().replace(/[^\u05D0-\u05EAa-z0-9\s]/g, "").replace(/\s+/g, "-") || "yishuv"}`;
+
 // A business can be in a settlement outside our fixed list (settlementName is
 // set when that happens) - this is the name to show for it either way.
 export const settlementLabel = (business: Pick<Business, "settlementId" | "settlementName">) =>

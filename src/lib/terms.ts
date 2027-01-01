@@ -1,14 +1,19 @@
 import { supabase } from "./supabaseClient";
 
-// Change this whenever the wording of the terms changes: owners who approved
-// an older version are asked to approve the new one in their personal area.
-export const TERMS_VERSION = "2026-12-31";
-export const TERMS_UPDATED_LABEL = "31.12.2026";
+export type TermsDoc = "business" | "job" | "property";
+
+// Change a document's version whenever its wording changes: business owners who
+// approved an older version are asked to approve the new one in their area.
+export const TERMS: Record<TermsDoc, { title: string; version: string; updated: string }> = {
+  business: { title: "תקנון רישום עסקים", version: "2026-12-31", updated: "31.12.2026" },
+  job: { title: "תקנון מודעות דרושים", version: "job-2027-01-01", updated: "1.1.2027" },
+  property: { title: "תקנון מודעות דירה", version: "property-2027-01-01", updated: "1.1.2027" },
+};
 
 // Who runs the platform. Shown in the terms once filled in.
 export const OPERATOR = { name: "", registrationNumber: "", address: "", phone: "", email: "" };
 
-export async function recordTermsAcceptance(businessId: string, businessName: string, signerName: string) {
+export async function recordTermsAcceptance(businessId: string, businessName: string, signerName: string, doc: TermsDoc = "business") {
   const { data: session } = await supabase.auth.getSession();
   const userId = session.session?.user.id;
   if (!userId) throw new Error("עדיין מתחברים לשרת. נסו שוב בעוד רגע.");
@@ -17,7 +22,7 @@ export async function recordTermsAcceptance(businessId: string, businessName: st
     business_id: businessId,
     business_name: businessName,
     signer_name: signerName.trim(),
-    terms_version: TERMS_VERSION,
+    terms_version: TERMS[doc].version,
   });
   if (error) {
     console.error("Failed to record terms acceptance:", error.message); // eslint-disable-line no-console
@@ -35,7 +40,7 @@ export async function loadTermsAcceptance(businessId: string): Promise<TermsAcce
     .from("terms_acceptances")
     .select("signer_name, accepted_at")
     .eq("business_id", businessId)
-    .eq("terms_version", TERMS_VERSION)
+    .eq("terms_version", TERMS.business.version)
     .order("accepted_at", { ascending: false })
     .limit(1);
   if (error) throw new Error(error.message);

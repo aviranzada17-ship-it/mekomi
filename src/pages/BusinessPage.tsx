@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { categoryById } from "../data/categories";
 import { settlementLabel } from "../data/settlements";
 import { isOpenNow } from "../data/businesses";
@@ -9,7 +9,6 @@ import { useUser } from "../context/UserContext";
 import { useBusinessPosts } from "../context/BusinessPostsContext";
 import { hasActiveOffer } from "../lib/deals";
 import { parsePageStyle } from "../lib/pageStyle";
-import { ConfirmDelete } from "../components/ConfirmDelete";
 import { coverImage, isVideoUrl } from "../lib/businessImage";
 import { LikeButton } from "../components/LikeButton";
 import { dayName, formatViews, telLink, wazeLink, whatsappLink } from "../lib/format";
@@ -18,10 +17,12 @@ import { Badge } from "../components/ui/Badge";
 import { Footer } from "../components/Footer";
 import { BusinessHero } from "../components/BusinessHero";
 import { OwnerWindow } from "../components/owner/OwnerWindow";
-import { OwnerStats } from "../components/owner/OwnerStats";
 import { useShabbatMode } from "../lib/useShabbatMode";
 import { LoyaltyCard } from "../components/LoyaltyCard";
 import { CustomerChatWidget } from "../components/CustomerChatWidget";
+import { ListingOwnerBox } from "../components/listing/ListingOwnerBox";
+import { PropertyPage } from "../components/listing/PropertyPage";
+import { isProperty } from "../lib/property";
 import { ShareButton } from "../components/ShareButton";
 import type { Business, MenuItem, ServiceItem, Product } from "../types";
 
@@ -65,7 +66,7 @@ export function BusinessPage() {
   const businessPosts = postsForBusiness(business.id);
 
   if (business.template === "listing") {
-    return <ListingDetailPage business={business} />;
+    return isProperty(business) ? <PropertyPage property={business} /> : <ListingDetailPage business={business} />;
   }
 
   return (
@@ -666,8 +667,7 @@ function CartBar({ business }: { business: Business }) {
 function ListingDetailPage({ business }: { business: ReturnType<typeof useBusinesses>["businesses"][number] }) {
   const category = categoryById(business.categoryId);
   const settlementName = settlementLabel(business);
-  const { addLead, myBusinessIds, removeBusiness } = useBusinesses();
-  const navigate = useNavigate();
+  const { addLead, myBusinessIds } = useBusinesses();
   const { isJobSaved, toggleSaveJob } = useUser();
   const d = business.listingDetails;
   const isJob = business.categoryId === "jobs";
@@ -684,7 +684,7 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-black/0" />
-        <Link to="/search" className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/30">→</Link>
+        <Link to="/jobs" aria-label="חזרה ללוח הדרושים" className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/30">→</Link>
         <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
           <ShareButton text={`תראו את "${business.name}" ב"מרחב 90"`} tone="dark" />
           {isJob && (
@@ -742,26 +742,7 @@ function ListingDetailPage({ business }: { business: ReturnType<typeof useBusine
           </a>
         </div>
 
-        {myBusinessIds.includes(business.id) && (
-          <div className="rounded-xl bg-surface p-4 shadow-soft">
-            <div className="mb-3 rounded-xl bg-palm-deep p-4"><OwnerStats business={business} /></div>
-            <div className="text-sm font-bold text-ink">זו המודעה שלכם</div>
-            {d?.publishedUntil && (
-              <p className="mt-1 text-xs text-muted">
-                {new Date(d.publishedUntil).getTime() > Date.now() ? "מפורסמת עד " : "לא מוצגת לאחרים מאז "}
-                {new Date(d.publishedUntil).toLocaleDateString("he-IL")}
-              </p>
-            )}
-            <ConfirmDelete
-              label="הסרת המודעה"
-              question="למחוק את המודעה לצמיתות?"
-              onDelete={async () => {
-                await removeBusiness(business.id);
-                navigate("/account");
-              }}
-            />
-          </div>
-        )}
+        {myBusinessIds.includes(business.id) && <ListingOwnerBox listing={business} />}
       </div>
       <Footer />
     </div>

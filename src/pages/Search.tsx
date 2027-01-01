@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { BusinessCard } from "../components/BusinessCard";
 import { Footer } from "../components/Footer";
 import { categories, categoryById } from "../data/categories";
@@ -7,35 +7,38 @@ import { REGION_PREFIX, matchesSettlementFilter, settlementLabel } from "../data
 import { SettlementPicker } from "../components/SettlementPicker";
 import { isOpenNow } from "../data/businesses";
 import { useBusinesses } from "../context/BusinessesContext";
+import { isProperty } from "../lib/property";
 import { useUser } from "../context/UserContext";
-import { usePropertyRequests } from "../context/PropertyRequestsContext";
 import { Button } from "../components/ui/Button";
 import clsx from "clsx";
 
 type SortKey = "relevance" | "rating" | "views" | "likes";
 
+// Apartments have their own area; older links and the category buttons lead there.
 export function Search() {
+  const [params] = useSearchParams();
+  const category = params.get("category");
+  if (params.get("view") === "realestate" || category === "rentals" || category === "sales") {
+    const next = new URLSearchParams();
+    if (category === "rentals" || category === "sales") next.set("kind", category === "sales" ? "sale" : "rent");
+    const settlement = params.get("settlement");
+    if (settlement) next.set("settlement", settlement);
+    return <Navigate to={`/real-estate?${next}`} replace />;
+  }
+  return <BusinessSearch />;
+}
+
+function BusinessSearch() {
   const { businesses, loading } = useBusinesses();
   const { addPriceAlert } = useUser();
-  const { addRequest } = usePropertyRequests();
   const [params, setParams] = useSearchParams();
   const [alertOpen, setAlertOpen] = useState(false);
   const [alertMaxPrice, setAlertMaxPrice] = useState("");
   const [alertSaved, setAlertSaved] = useState(false);
 
-  const [requestOpen, setRequestOpen] = useState(false);
-  const [requestKind, setRequestKind] = useState<"rent" | "sale">("rent");
-  const [requestSettlement, setRequestSettlement] = useState("");
-  const [requestMinRooms, setRequestMinRooms] = useState("");
-  const [requestMaxPrice, setRequestMaxPrice] = useState("");
-  const [requestNote, setRequestNote] = useState("");
-  const [requestSaved, setRequestSaved] = useState(false);
-  const [requestError, setRequestError] = useState("");
-
   const initialCategory = params.get("category") ?? "";
   const initialFilter = params.get("filter") ?? "";
   const initialQuery = params.get("q") ?? "";
-  const isRealEstateView = params.get("view") === "realestate";
 
   const [query, setQuery] = useState(initialQuery);
   const [categoryId, setCategoryId] = useState(initialCategory);
@@ -45,14 +48,14 @@ export function Search() {
   const [sort, setSort] = useState<SortKey>("relevance");
 
   // The bottom nav and links switch category/view while this page stays mounted.
-  useEffect(() => setCategoryId(initialCategory), [initialCategory, isRealEstateView]);
+  useEffect(() => setCategoryId(initialCategory), [initialCategory]);
   const settlementParam = params.get("settlement") ?? "";
   useEffect(() => setSettlementId(settlementParam), [settlementParam]);
 
   const results = useMemo(() => {
     let list = businesses.filter((b) => {
       if (categoryId && b.categoryId !== categoryId) return false;
-      if (!categoryId && isRealEstateView && b.categoryId !== "rentals" && b.categoryId !== "sales") return false;
+      if (isProperty(b)) return false;
       if (!matchesSettlementFilter(b.settlementId, settlementId)) return false;
       if (openOnly && b.template !== "listing" && !isOpenNow(b)) return false;
       if (featuredOnly && !b.isPremium) return false;
@@ -74,7 +77,7 @@ export function Search() {
     }
 
     return list;
-  }, [businesses, categoryId, settlementId, openOnly, featuredOnly, query, sort, isRealEstateView]);
+  }, [businesses, categoryId, settlementId, openOnly, featuredOnly, query, sort]);
 
   const updateCategory = (id: string) => {
     setCategoryId(id);
@@ -107,109 +110,18 @@ export function Search() {
     setTimeout(() => setAlertSaved(false), 3000);
   };
 
-  const saveRequest = async () => {
-    setRequestError("");
-    try {
-      await addRequest({
-        kind: requestKind,
-        settlementId: requestSettlement || undefined,
-        minRooms: requestMinRooms ? Number(requestMinRooms) : undefined,
-        maxPrice: requestMaxPrice ? Number(requestMaxPrice) : undefined,
-        note: requestNote.trim(),
-      });
-      setRequestOpen(false);
-      setRequestSettlement("");
-      setRequestMinRooms("");
-      setRequestMaxPrice("");
-      setRequestNote("");
-      setRequestSaved(true);
-      setTimeout(() => setRequestSaved(false), 4000);
-    } catch (e) {
-      setRequestError(e instanceof Error ? e.message : "שמירת הבקשה נכשלה, נסו שוב.");
-    }
-  };
-
   return (
     <>
     <div className="mx-auto max-w-5xl px-4 pb-10 pt-6">
       <h1 className="font-display mb-4 text-2xl font-bold text-ink">
-        {isRealEstateView && !categoryId ? "דירות להשכרה ולמכירה" : "חיפוש עסקים ושירותים"}
+        חיפוש עסקים ושירותים
       </h1>
-
-      {isRealEstateView && (
-        <div className="mb-4 rounded-2xl bg-palm/10 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="font-bold text-ink">🔍 מחפשים דירה?</div>
-              <p className="text-sm text-muted">השאירו כאן פרטים על הנכס שאתם מחפשים - נעדכן אתכם באזור האישי כשתהיה התאמה.</p>
-            </div>
-            {!requestOpen && (
-              <Button size="sm" onClick={() => setRequestOpen(true)}>השארת פרטים</Button>
-            )}
-          </div>
-
-          {requestOpen && (
-            <div className="mt-3 space-y-2">
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setRequestKind("rent")}
-                  className={`input flex-1 text-sm font-semibold ${requestKind === "rent" ? "ring-2 ring-spring" : ""}`}
-                >
-                  להשכרה
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRequestKind("sale")}
-                  className={`input flex-1 text-sm font-semibold ${requestKind === "sale" ? "ring-2 ring-spring" : ""}`}
-                >
-                  לקנייה
-                </button>
-              </div>
-              <SettlementPicker value={requestSettlement} onChange={setRequestSettlement} allLabel="כל היישובים" />
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  value={requestMinRooms}
-                  onChange={(e) => setRequestMinRooms(e.target.value)}
-                  placeholder="מספר חדרים מינימום"
-                  className="input"
-                />
-                <input
-                  type="number"
-                  value={requestMaxPrice}
-                  onChange={(e) => setRequestMaxPrice(e.target.value)}
-                  placeholder="מחיר מקסימלי"
-                  className="input"
-                />
-              </div>
-              <textarea
-                value={requestNote}
-                onChange={(e) => setRequestNote(e.target.value)}
-                placeholder="פרטים נוספים (אופציונלי)..."
-                rows={2}
-                className="input resize-none"
-              />
-              <div className="flex gap-2">
-                <Button size="sm" onClick={saveRequest}>שמירת הבקשה</Button>
-                <button onClick={() => setRequestOpen(false)} className="tap px-1 text-xs text-muted">ביטול</button>
-              </div>
-              {requestError && <p className="text-xs font-semibold text-red-600">{requestError}</p>}
-            </div>
-          )}
-          {requestSaved && (
-            <p className="mt-2 text-xs font-semibold text-success">
-              ✅ הבקשה נשמרה - נעדכן אתכם באזור האישי כשתהיה התאמה
-            </p>
-          )}
-        </div>
-      )}
 
       <div className="flex flex-col gap-3 rounded-[22px] bg-surface p-4 shadow-soft">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={isRealEstateView ? "מה אתם מחפשים בדירה?" : "שם עסק, תחום או מילת חיפוש"}
+          placeholder="שם עסק, תחום או מילת חיפוש"
           className="w-full rounded-full border border-border bg-bg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-spring/40"
         />
 
@@ -223,7 +135,7 @@ export function Search() {
           >
             הכל
           </button>
-          {categories.filter((c) => !isRealEstateView || c.id === "rentals" || c.id === "sales").map((c) => (
+          {categories.map((c) => (
             <button
               key={c.id}
               onClick={() => updateCategory(c.id)}

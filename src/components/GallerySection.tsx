@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { GALLERY_CREDITS } from "../lib/photoCredits";
 import palmAvenue from "../assets/images/region/date-palm-avenue.webp";
 import springsPath from "../assets/images/region/springs-path.webp";
 import sakhne from "../assets/images/region/sakhne.webp";
@@ -12,18 +14,6 @@ const photos = [
   { src: jordanRiver, caption: "הירדן, ליד הכנרת" },
   { src: ploughing, caption: "חריש בשדות העמק" },
   { src: fishPond, caption: "בריכת דגים בעמק" },
-];
-
-const COMMONS = "https://commons.wikimedia.org/wiki/File:";
-const LICENSES = "https://creativecommons.org/licenses/";
-
-// Every photo here (and the hero) is under a Creative Commons licence that
-// requires naming the author, linking the licence and saying it was cropped.
-const credits = [
-  { what: "דקלים, שדרה, חריש ובריכה", author: "דג קטן", file: "בקעת_בית_שאן_1.jpg", license: "CC BY-SA 4.0", path: "by-sa/4.0/" },
-  { what: "הסחנה", author: "ברוך ניב, פיקיוויקי", file: "97728_gan_hasholsha_(sakhne)_PikiWiki_Israel.jpg", license: "CC BY 2.5", path: "by/2.5/" },
-  { what: "עמק המעיינות", author: "Yair Aronshtam", file: "Valley_of_Springs,_Israel_(29562120222).jpg", license: "CC BY-SA 2.0", path: "by-sa/2.0/" },
-  { what: "הירדן", author: "Adam Jones", file: "Jordan_River_and_Reeds_-_Outside_Tiberias_-_Galilee_-_Israel_(5710005735).jpg", license: "CC BY-SA 2.0", path: "by-sa/2.0/" },
 ];
 
 export function GallerySection() {
@@ -44,14 +34,15 @@ export function GallerySection() {
         ))}
       </div>
       <p className="mt-2 text-[11px] leading-relaxed text-muted">
-        צילומים מוויקישיתוף, בחיתוך שלנו:{" "}
-        {credits.map((c, i) => (
-          <span key={c.what} className="inline-block">
-            {i > 0 && "; "}
-            {c.what}: <a href={COMMONS + encodeURIComponent(c.file)} target="_blank" rel="noreferrer" className="underline">{c.author}</a>{" "}
-            <bdi>(<a href={LICENSES + c.path} target="_blank" rel="noreferrer" className="underline">{c.license}</a>)</bdi>
+        צילומים מוויקישיתוף, הוקטנו ונחתכו:{" "}
+        {GALLERY_CREDITS.map((c, i) => (
+          <span key={c.sourceUrl} className="inline-block">
+            {c.what}: <a href={c.sourceUrl} target="_blank" rel="noreferrer" className="underline">{c.author}</a>{" "}
+            <bdi>(<a href={c.licenseUrl} target="_blank" rel="noreferrer" className="underline">{c.license}</a>)</bdi>
+            {i < GALLERY_CREDITS.length - 1 ? <>;&nbsp;</> : ". "}
           </span>
         ))}
+        <Link to="/credits" className="underline">לכל הקרדיטים</Link>
       </p>
     </section>
   );

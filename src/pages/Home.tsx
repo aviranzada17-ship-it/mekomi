@@ -5,6 +5,7 @@ import { StoriesRow } from "../components/StoriesRow";
 import { CommunityUpdates } from "../components/CommunityUpdates";
 import { AdCarousel } from "../components/AdCarousel";
 import { BusinessCard } from "../components/BusinessCard";
+import { PropertyCard } from "../components/listing/PropertyCard";
 import { CategoryCard } from "../components/CategoryCard";
 import { CardCarousel, CarouselItem } from "../components/CardCarousel";
 import { GallerySection } from "../components/GallerySection";
@@ -91,10 +92,10 @@ export function Home() {
       )}
 
       {recentApartments.length > 0 && (
-        <CardCarousel eyebrow="נדל״ן" title="דירות שנוספו לאחרונה" linkLabel="כל הדירות" linkTo="/search?view=realestate">
+        <CardCarousel eyebrow="נדל״ן" title="דירות שנוספו לאחרונה" linkLabel="כל הדירות" linkTo="/real-estate">
           {recentApartments.map((b) => (
             <CarouselItem key={b.id}>
-              <BusinessCard business={b} />
+              <PropertyCard property={b} />
             </CarouselItem>
           ))}
         </CardCarousel>

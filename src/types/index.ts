@@ -143,6 +143,16 @@ export interface ListingDetails {
   rooms?: number;
   sizeSqm?: number;
   floor?: number;
+  // apartments and houses; the choices are in lib/property.ts
+  propertyType?: string;
+  totalFloors?: number;
+  condition?: string;
+  features?: string[];
+  entry?: string; // ISO date, or a word such as "מיידית"
+  buildingFee?: number; // ועד בית, per month
+  cityTax?: number; // ארנונה, per month
+  broker?: boolean;
+  contactName?: string;
   employmentType?: string; // for jobs: "משרה חלקית" / "משרה מלאה"
   seeking?: boolean; // for jobs: true = a person looking for work, false/undefined = an employer posting a job
   publishedUntil?: string; // ISO date; demo paid-listing expiry for jobs/rent/sale ads

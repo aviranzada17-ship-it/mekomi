@@ -21,6 +21,9 @@ import { CommunityBoard } from "./pages/CommunityBoard";
 import { JobsBoard } from "./pages/JobsBoard";
 import { Terms } from "./pages/Terms";
 import { Deals } from "./pages/Deals";
+import { RealEstate } from "./pages/RealEstate";
+import { PublishProperty } from "./pages/PublishProperty";
+import { Credits } from "./pages/Credits";
 import { NotFound } from "./pages/NotFound";
 
 function App() {
@@ -48,6 +51,9 @@ function App() {
                             <Route path="community" element={<CommunityBoard />} />
                             <Route path="jobs" element={<JobsBoard />} />
                             <Route path="deals" element={<Deals />} />
+                            <Route path="real-estate" element={<RealEstate />} />
+                            <Route path="publish-property" element={<PublishProperty />} />
+                            <Route path="credits" element={<Credits />} />
                             <Route path="terms" element={<Terms />} />
                             <Route path="*" element={<NotFound />} />
                           </Route>

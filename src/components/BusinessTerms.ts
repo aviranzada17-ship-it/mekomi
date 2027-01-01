@@ -1,19 +1,10 @@
-import { OPERATOR, TERMS_UPDATED_LABEL } from "../lib/terms";
 import { PRICE_STAGES, formatDay, stagePeriod, stagePrice } from "../lib/pricing";
+import type { TermsSection } from "./TermsText";
 
-type Clause = string | { strong: string };
-
-const operatorDetails = [
-  OPERATOR.name,
-  OPERATOR.registrationNumber && `ח.פ / ע.מ ${OPERATOR.registrationNumber}`,
-  OPERATOR.address,
-  OPERATOR.phone && `טלפון ${OPERATOR.phone}`,
-  OPERATOR.email && `דוא"ל ${OPERATOR.email}`,
-].filter(Boolean);
 
 const [freeStage, launchStage, fullStage] = PRICE_STAGES;
 
-const SECTIONS: { title: string; clauses: Clause[] }[] = [
+export const BUSINESS_SECTIONS: TermsSection[] = [
   {
     title: "הסכמה והגדרות",
     clauses: [
@@ -155,32 +146,4 @@ const SECTIONS: { title: string; clauses: Clause[] }[] = [
       "התקנון הוא ההסכם המלא בין הצדדים. בעל העסק אינו רשאי להעביר את זכויותיו לפיו בלי הסכמת המפעיל. המפעיל רשאי להעביר את הפלטפורמה לאחר, ובלבד שזכויות בעל העסק לא ייפגעו.",
     ],
   },
-  ...(operatorDetails.length ? [{ title: "פרטי המפעיל", clauses: [operatorDetails.join(", ")] }] : []),
 ];
-
-// The full text of the terms - the same component is the /terms page and the
-// box right above the publish button, so the two can never drift apart.
-export function BusinessTerms() {
-  return (
-    <div className="space-y-5 text-sm leading-relaxed text-ink">
-      <p className="text-muted">תקנון רישום עסקים, מרחב 90. בתוקף מיום {TERMS_UPDATED_LABEL}.</p>
-      {SECTIONS.map((section, i) => (
-        <section key={section.title}>
-          <h3 className="mb-1.5 font-bold text-ink">
-            {i + 1}. {section.title}
-          </h3>
-          <ol className="space-y-1.5">
-            {section.clauses.map((clause, j) => (
-              <li key={j} className="flex gap-2">
-                <span className="w-8 shrink-0 text-muted">
-                  {i + 1}.{j + 1}
-                </span>
-                {typeof clause === "string" ? <span>{clause}</span> : <strong className="font-bold">{clause.strong}</strong>}
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
-    </div>
-  );
-}

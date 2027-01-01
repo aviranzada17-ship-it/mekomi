@@ -14,11 +14,13 @@ export function Footer() {
             <Link to="/deals" className="hover:text-spring">הטבות והגרלות</Link>
             <Link to="/request" className="hover:text-spring">דרוש לי שירות</Link>
             <Link to="/jobs" className="hover:text-spring">דרושים</Link>
+            <Link to="/real-estate" className="hover:text-spring">דירות</Link>
             <Link to="/community" className="hover:text-spring">לוח קהילתי</Link>
             <Link to="/new-business" className="hover:text-spring">הוספת עסק</Link>
             <Link to="/account" className="hover:text-spring">אזור אישי</Link>
             <Link to="/dashboard" className="hover:text-spring">ניהול העסק</Link>
-            <Link to="/terms" className="hover:text-spring">תקנון רישום עסקים</Link>
+            <Link to="/terms" className="hover:text-spring">תקנון</Link>
+            <Link to="/credits" className="hover:text-spring">קרדיט לתמונות</Link>
           </nav>
         </div>
         <p className="mt-6 text-center text-xs text-muted/70">

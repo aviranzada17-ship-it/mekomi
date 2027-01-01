@@ -55,14 +55,14 @@ const items = [
     to: "/search",
     label: "עסקים",
     Icon: StoreIcon,
-    match: (loc: Location) => loc.pathname === "/search" && new URLSearchParams(loc.search).get("view") !== "realestate",
+    match: (loc: Location) => loc.pathname === "/search",
   },
   { to: "/map", label: "מסביבי", emphasized: true, match: (loc: Location) => loc.pathname.startsWith("/map") },
   {
-    to: "/search?view=realestate",
+    to: "/real-estate",
     label: "דירות",
     Icon: BuildingIcon,
-    match: (loc: Location) => loc.pathname === "/search" && new URLSearchParams(loc.search).get("view") === "realestate",
+    match: (loc: Location) => loc.pathname === "/real-estate" || loc.pathname === "/publish-property",
   },
   { to: "/account", label: "אזור אישי", Icon: UserIcon, match: (loc: Location) => loc.pathname.startsWith("/account") },
 ];

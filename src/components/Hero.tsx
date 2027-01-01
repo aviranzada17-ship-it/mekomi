@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import heroPalms from "../assets/images/region/hero-palms.webp";
 import { SettlementPicker } from "./SettlementPicker";
+import { HERO_CREDIT } from "../lib/photoCredits";
 
 export function Hero() {
   const [query, setQuery] = useState("");
@@ -79,6 +80,13 @@ export function Hero() {
           </Link>
         </div>
       </div>
+      {/* the licence asks for the author, the original and the licence next to the photo */}
+      <p className="absolute bottom-1.5 left-3 z-10 rounded bg-black/45 px-2 py-0.5 text-[11px] text-white">
+        צילום:{" "}
+        <a href={HERO_CREDIT.sourceUrl} target="_blank" rel="noreferrer" className="underline">{HERO_CREDIT.author}</a>,{" "}
+        <a href={HERO_CREDIT.licenseUrl} target="_blank" rel="noreferrer" className="underline"><bdi>{HERO_CREDIT.license}</bdi></a>,{" "}
+        <Link to="/credits" className="underline">עובד</Link>
+      </p>
     </section>
   );
 }

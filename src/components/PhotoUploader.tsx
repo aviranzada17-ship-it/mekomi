@@ -44,7 +44,7 @@ export function PhotoUploader({ photos, onChange, max = 6, label = "תמונות
       {hint && <p className="mb-2 text-xs text-muted">{hint}</p>}
       <div className="flex flex-wrap gap-2">
         {photos.map((url) => (
-          <div key={url} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl">
+          <div key={url} className="relative aspect-square w-[calc((100%-1.5rem)/4)] max-w-20 shrink-0 overflow-hidden rounded-xl">
             {isVideoUrl(url) ? (
               <video src={url} className="h-full w-full object-cover" muted loop autoPlay playsInline />
             ) : (
@@ -65,7 +65,7 @@ export function PhotoUploader({ photos, onChange, max = 6, label = "תמונות
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className="flex h-20 w-20 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-xs font-semibold text-muted hover:border-spring hover:text-spring disabled:opacity-60"
+            className="flex h-20 w-20 shrink-0 flex-col items-center justify-center gap-1 max-sm:h-auto max-sm:min-h-16 max-sm:w-[calc((100%-1.5rem)/4)] max-sm:min-w-18 rounded-xl border-2 border-dashed border-border text-xs font-semibold text-muted hover:border-spring hover:text-spring disabled:opacity-60"
           >
             {uploading ? (
               <span>מעלה...</span>

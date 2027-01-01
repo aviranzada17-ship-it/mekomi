@@ -47,7 +47,6 @@ export function Dashboard() {
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
 
-  const [premiumConfirming, setPremiumConfirming] = useState(false);
   const [storyEmoji, setStoryEmoji] = useState(STORY_EMOJIS[0]);
   const [storyText, setStoryText] = useState("");
   const [storyPosted, setStoryPosted] = useState(false);
@@ -78,10 +77,6 @@ export function Dashboard() {
     );
   }
 
-  const isPremium = !!business.isPremium;
-  const premiumUntilLabel = business.premiumUntil
-    ? new Date(business.premiumUntil).toLocaleDateString("he-IL", { day: "numeric", month: "long" })
-    : null;
   const activeStory = storyForBusiness(business.id);
   const now = Date.now();
   const isAdActive = !!business.adFeaturedUntil && new Date(business.adFeaturedUntil).getTime() > now;
@@ -105,15 +100,6 @@ export function Dashboard() {
       setThinking(false);
     }, 900);
   };
-
-  const confirmPremium = () => {
-    const until = new Date();
-    until.setDate(until.getDate() + 30);
-    updateBusiness(business.id, { isPremium: true, premiumUntil: until.toISOString() });
-    setPremiumConfirming(false);
-  };
-
-  const cancelPremium = () => updateBusiness(business.id, { isPremium: false, premiumUntil: undefined });
 
   const claimQuickAd = () => {
     const until = new Date();
@@ -260,7 +246,7 @@ export function Dashboard() {
             <div className="rounded-2xl bg-surface p-4 shadow-soft">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-bold text-ink">פניות בשבוע האחרון</h2>
-                <Badge tone={isPremium ? "spring" : "muted"}>{isPremium ? "פרימיום פעיל" : "פרסום בסיסי"}</Badge>
+                <Badge tone="muted">פרסום בסיסי</Badge>
               </div>
               <WeeklyLeads businessId={business.id} />
             </div>
@@ -535,32 +521,14 @@ export function Dashboard() {
               )}
             </div>
             <div className="rounded-2xl bg-surface p-4 shadow-soft">
-              <h2 className="mb-2 font-bold text-ink">שדרוג פרימיום ⭐</h2>
-              {isPremium ? (
-                <>
-                  <p className="mb-3 text-xs text-muted">
-                    אתם מומלצים! תג "מומלץ" + מיקום מוביל בחיפוש ובקרוסלת הבית{premiumUntilLabel ? ` - בתוקף עד ${premiumUntilLabel}` : ""}.
-                  </p>
-                  <Button variant="secondary" fullWidth onClick={cancelPremium}>ביטול פרימיום</Button>
-                </>
-              ) : premiumConfirming ? (
-                <>
-                  <p className="mb-3 text-xs text-muted">
-                    ₪49 לחודש - תג "מומלץ", מיקום מוביל בחיפוש והופעה בקרוסלת העסקים המומלצים בעמוד הבית.
-                  </p>
-                  <Button variant="success" fullWidth onClick={confirmPremium}>אישור תשלום (דמו)</Button>
-                  <button onClick={() => setPremiumConfirming(false)} className="mt-2 w-full text-center text-xs text-muted">
-                    ביטול
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p className="mb-3 text-xs text-muted">
-                    ₪49 לחודש - מיקום מובלט + הופעה בקרוסלת העסקים המומלצים בעמוד הבית.
-                  </p>
-                  <Button fullWidth onClick={() => setPremiumConfirming(true)}>שדרגו לפרימיום</Button>
-                </>
-              )}
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="font-bold text-ink">שדרוג פרימיום ⭐</h2>
+                <Badge tone="gold">עדיין לא מוכן</Badge>
+              </div>
+              <p className="text-sm text-muted">
+                אנחנו עוד בונים את השדרוג: מיקום בולט בחיפוש ומקום בין העסקים המומלצים בדף הבית. כשיהיה מוכן נעדכן כאן,
+                עם המחיר. עד אז אי אפשר להזמין אותו ואין עליו חיוב.
+              </p>
             </div>
           </div>
         )}

@@ -40,10 +40,12 @@ export function LocationPicker({
   lat,
   lng,
   onChange,
+  hint = "גררו את הסיכה או הקליקו על המפה כדי לכוון את המיקום המדויק",
 }: {
   lat: number;
   lng: number;
   onChange: (lat: number, lng: number) => void;
+  hint?: string;
 }) {
   return (
     <div className="isolate overflow-hidden rounded-2xl border border-border">
@@ -68,7 +70,7 @@ export function LocationPicker({
         <RecenterOnChange lat={lat} lng={lng} />
       </MapContainer>
       <div className="bg-bg px-3 py-1.5 text-center text-xs text-muted">
-        גררו את הסיכה או הקליקו על המפה כדי לכוון את מיקום העסק המדויק
+        {hint}
       </div>
     </div>
   );
